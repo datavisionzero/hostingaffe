@@ -3,8 +3,8 @@
 A self-hosted record of the machines a solo developer or a small team rents or
 owns: what is installed on each, which version has been running since when,
 which files each installation runs with, and how all of it changed over time.
-Written mostly by AI agents through a CLI, read and corrected by humans in a
-small web application.
+AI agents write the record through a CLI or a remote MCP server. People read
+and correct it in a small web application.
 
 ```sh
 ha machine context caddy
@@ -39,6 +39,10 @@ approved in a browser, and the token lands in the keychain rather than in a
 shell profile. Each agent gets a token of its own, so the history says which
 one acted. The block to copy into your own repository's `AGENTS.md` is
 [`docs/agents-md.md`](docs/agents-md.md).
+
+Agents with an MCP client can connect to the instance at `https://hosts.example.org/api/mcp`
+and authorize in a browser. The same record operations are available as named
+tools. See [Remote MCP](docs/mcp.md) for setup and a first call.
 
 ## What it deliberately is not
 

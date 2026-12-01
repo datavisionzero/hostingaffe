@@ -64,7 +64,7 @@ public sealed class ReadMe(ICallerIdentity callerIdentity, IIdentities identitie
             caller.Administrator,
             user?.Email,
             owner is null ? null : IdentityRef.Of(owner),
-            caller.SessionId is null ? new TokenRef(caller.TokenId, caller.TokenPrefix, caller.TokenCreatedAt) : null,
+            caller.TokenId == Guid.Empty ? null : new TokenRef(caller.TokenId, caller.TokenPrefix, caller.TokenCreatedAt),
             agent?.Metadata,
             agent?.MetadataReportedAt);
     }

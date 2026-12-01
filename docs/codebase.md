@@ -90,9 +90,12 @@ instance's version on every answer, `Rfc3339` spells every timestamp.
 `Hosting/` holds what runs before anything is served: the schema migration and
 the bootstrap, in that order. `Program.cs` is the composition root and the only
 place that knows all four layers — and the one that says where the API is:
-every endpoint is mapped into the `/api` group, everything else is the web
-application's, and `Routes` carries that prefix for what routing does not
-write itself (ADR 0002).
+the REST endpoints are mapped into the `/api` group. The optional MCP transport
+at `/api/mcp` uses the official C# SDK, with its own OAuth authentication
+scheme and named tools backed by the same HTTP handlers. The tool schemas
+come from the OpenAPI contract embedded in the binary. Protected resource
+metadata has a well-known address outside the prefix, as recorded in
+[ADR 0023](adr/0023-remote-mcp-uses-delegated-access.md).
 
 ## The CLI
 

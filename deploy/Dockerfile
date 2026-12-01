@@ -50,6 +50,7 @@ COPY src/Hostingaffe.Domain/ src/Hostingaffe.Domain/
 COPY src/Hostingaffe.Application/ src/Hostingaffe.Application/
 COPY src/Hostingaffe.Infrastructure/ src/Hostingaffe.Infrastructure/
 COPY src/Hostingaffe.Api/ src/Hostingaffe.Api/
+COPY docs/api/openapi.json docs/api/openapi.json
 RUN dotnet publish src/Hostingaffe.Api/Hostingaffe.Api.csproj -c Release -o /app \
     -p:Version=$VERSION -p:SourceRevisionId=$REVISION
 

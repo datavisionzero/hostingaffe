@@ -49,6 +49,11 @@ public sealed class TokenAuthenticationHandler(
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // MCP authorizes through its own bearer scheme. In particular a CLI token
+        // must never establish a caller for idempotency before that policy runs.
+        if (Context.GetEndpoint()?.Metadata.GetMetadata<McpOAuthEndpoint>() is not null)
+            return AuthenticateResult.NoResult();
+
         var presented = Request.Headers.Authorization.ToString();
         Caller? caller;
         if (!string.IsNullOrEmpty(presented))
@@ -105,3 +110,6 @@ public sealed class CallerIdentity(IHttpContextAccessor accessor) : ICallerIdent
         ?? throw new InvalidOperationException(
             "No authenticated caller on this request. Every endpoint but GET /api/version is behind the door.");
 }
+
+/// <summary>Marks endpoints served by the MCP resource server.</summary>
+internal sealed class McpOAuthEndpoint;

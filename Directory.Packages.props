@@ -23,17 +23,21 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.11" />
     <!-- SMTP transport behind the application's narrow email port. -->
     <PackageVersion Include="MailKit" Version="4.17.0" />
+    <!-- Pin MailKit's transitive PKCS dependency to the serviced .NET 10 patch. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Argon2id password hashing. The encoded value carries these parameters,
          so they can be raised without changing the schema. -->
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
   </ItemGroup>
 
   <ItemGroup Label="Api">
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
     <!-- Serves the document at /api/openapi/v1.json that CI captures into
          docs/api/openapi.json and compares against the checked-in one
          (ADR 0005). Generating it at build time was tried in the sibling and
          dropped: the tooling starts the host, and the host migrates on start. -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <!-- The two log sinks of ADR 0008: logaffe as the intended target when an
          endpoint and a token are configured, Serilog's console and rolling file
          otherwise. Serilog is what makes the two paths one structured log. -->

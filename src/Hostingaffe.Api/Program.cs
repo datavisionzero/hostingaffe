@@ -50,6 +50,7 @@ var builder = WebApplication.CreateBuilder(args);
 // There is no logger yet — this runs before the host is built, which is why the
 // message goes to stderr by hand.
 TrustedProxies trustedProxies;
+McpOAuth? mcp;
 try
 {
     // The two sinks of ADR 0008, chosen once from three variables
@@ -62,6 +63,7 @@ try
     builder.Host.UseSerilog((_, configuration) => LogSinks.Configure(configuration, logSettings), writeToProviders: true);
 
     builder.Services.AddHostingaffeInfrastructure(builder.Configuration);
+    mcp = McpOAuth.FromConfiguration(builder.Configuration);
 
     builder.Services.AddSingleton(SmtpSettings.FromVariables(
         builder.Configuration[SmtpSettings.HostVariable],
@@ -235,6 +237,11 @@ builder.Services.AddHostedService<BootstrapService>();
 builder.Services.AddHostingaffeTokenAuthentication();
 builder.Services.AddHostingaffeMachineAuthentication();
 builder.Services.AddHostingaffeOpenApi();
+if (mcp is not null)
+{
+    builder.Services.AddMcpOAuth(mcp);
+    builder.Services.AddHostingaffeMcp();
+}
 
 // JSON in, JSON out, snake_case fields (docs/api.md, Conventions). Enums travel
 // as the names the contract spells — `in_progress`, `agent` — and integers are
@@ -280,13 +287,17 @@ app.UseRouting();
 // takes is refused at the door rather than after the cost was already paid.
 app.UseHostingaffeBodyLimit();
 
+if (mcp is not null)
+{
+    app.UseHostingaffeMcpOrigin();
+}
+
 app.UseAuthentication();
 app.UseMiddleware<BrowserCsrfMiddleware>();
 app.UseHostingaffeIdempotency();
 app.UseAuthorization();
 
-// Everything the instance serves as an API is under one prefix, and everything
-// else is the web application's (ADR 0002). Both worlds want the word `pages`,
+// The REST API lives under one prefix (ADR 0002). Both worlds want the word `pages`,
 // and `machines`, `installations` and `deployments` are next; the prefix is
 // what keeps them from meeting. An endpoint outside this group is a decision,
 // not an oversight.
@@ -314,11 +325,16 @@ api.MapHistory();
 api.MapImport();
 api.MapSmtp();
 
+if (mcp is not null)
+{
+    app.MapMcpDiscovery(mcp);
+    app.MapHostingaffeMcp().WithMetadata(new McpOAuthEndpoint());
+}
+
 // The web application: built by its own toolchain into wwwroot at image build
 // time (deploy/Dockerfile) or by a local `npm run build`; in development the
-// Vite dev server serves it and this finds nothing. Every path outside `/api`
-// is the SPA's — its router decides what `/pages/architecture` is, and the
-// instance never answers that address itself.
+// Vite dev server serves it and this finds nothing. The SPA router handles
+// the remaining paths, including addresses such as `/pages/architecture`.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapFallbackToFile("index.html");

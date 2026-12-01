@@ -1211,9 +1211,10 @@ these is partly a change to the other product and is decided there.
 ### 15.5 MCP
 
 For agents whose harness reaches tools through MCP rather than a shell, the
-same read operations — context, view, search, files get — as an MCP server
-beside the API. Reads first; whether writes belong there is decided when it is
-built.
+record operations are available as tools beside the API. An authorized client
+can read context, search, fetch files and record changes under the local
+user’s identity. [ADR 0023](docs/adr/0023-remote-mcp-uses-delegated-access.md)
+records the decision to include writes.
 
 ### 15.6 Further ideas in the same direction
 

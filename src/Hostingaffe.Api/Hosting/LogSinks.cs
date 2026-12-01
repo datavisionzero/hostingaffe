@@ -42,6 +42,9 @@ public static class LogSinks
             // deliberately; the product's lines are the ones that matter.
             .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+            // SDK trace events carry full JSON-RPC messages, including file contents
+            // and newly issued bearer secrets. Keep them out of both log sinks.
+            .MinimumLevel.Override("ModelContextProtocol", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .Enrich.WithProperty("application", "hostingaffe")
             .Enrich.WithProperty("version", InstanceVersion.Value)

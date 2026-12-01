@@ -36,6 +36,14 @@ A value the instance will not accept stops the start with one line naming the
 variable, rather than being rounded to something nobody asked for or leaving a
 stack trace in a container that restarts every few seconds.
 
+### Remote MCP
+
+Set `HOSTINGAFFE_MCP_ISSUER` to the OAuth provider’s HTTPS issuer,
+`HOSTINGAFFE_PUBLIC_URL` to the public HTTPS origin and `HOSTINGAFFE_MCP_SUBJECTS`
+to a JSON map of issuer subject IDs to local user UUIDs. MCP is disabled by
+default. The [setup guide](mcp.md) covers provider requirements, client
+registration and a connection check.
+
 ### Transactional email
 
 Optional, and off when `HOSTINGAFFE_SMTP_HOST` is unset (VISION 9). Without it
