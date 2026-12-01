@@ -38,8 +38,6 @@ services:
       HOSTINGAFFE_BOOTSTRAP_ADMIN: "${HOSTINGAFFE_BOOTSTRAP_ADMIN:?set HOSTINGAFFE_BOOTSTRAP_ADMIN in deploy/.env}"
       HOSTINGAFFE_BOOTSTRAP_EMAIL: "${HOSTINGAFFE_BOOTSTRAP_EMAIL:?set HOSTINGAFFE_BOOTSTRAP_EMAIL in deploy/.env}"
       HOSTINGAFFE_BOOTSTRAP_TOKEN: "${HOSTINGAFFE_BOOTSTRAP_TOKEN:?set HOSTINGAFFE_BOOTSTRAP_TOKEN in deploy/.env}"
-      HOSTINGAFFE_MCP_ISSUER: "${HOSTINGAFFE_MCP_ISSUER:-}"
-      HOSTINGAFFE_MCP_SUBJECTS: "${HOSTINGAFFE_MCP_SUBJECTS:-}"
       HOSTINGAFFE_PUBLIC_URL: "${HOSTINGAFFE_PUBLIC_URL:-}"
       # The reverse proxy in front of this, so that the caller's address and
       # scheme are the caller's: an address, a CIDR network, or `all`. Unset,

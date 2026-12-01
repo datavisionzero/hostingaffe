@@ -41,7 +41,7 @@ one acted. The block to copy into your own repository's `AGENTS.md` is
 [`docs/agents-md.md`](docs/agents-md.md).
 
 Agents with an MCP client can connect to the instance at `https://hosts.example.org/api/mcp`
-and authorize in a browser. The same record operations are available as named
+and sign in with their hostingaffe account. The same record operations are available as named
 tools. See [Remote MCP](docs/mcp.md) for setup and a first call.
 
 ## What it deliberately is not

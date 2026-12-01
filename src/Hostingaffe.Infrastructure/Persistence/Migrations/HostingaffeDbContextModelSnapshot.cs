@@ -24,6 +24,47 @@ namespace Hostingaffe.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Hostingaffe.Application.Ports.OAuthClient", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AuthMethod")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("auth_method");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.PrimitiveCollection<string[]>("RedirectUris")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("redirect_uris");
+
+                    b.Property<DateTimeOffset?>("RegistrationExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registration_expires_at");
+
+                    b.Property<byte[]>("SecretDigest")
+                        .HasColumnType("bytea")
+                        .HasColumnName("secret_digest");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegistrationExpiresAt")
+                        .HasDatabaseName("ix_oauth_clients_pending")
+                        .HasFilter("registration_expires_at IS NOT NULL");
+
+                    b.ToTable("oauth_clients", (string)null);
+                });
+
             modelBuilder.Entity("Hostingaffe.Domain.AssignedKey", b =>
                 {
                     b.Property<string>("Kind")
@@ -1381,6 +1422,111 @@ namespace Hostingaffe.Infrastructure.Persistence.Migrations
                     b.ToTable("idempotency", (string)null);
                 });
 
+            modelBuilder.Entity("Hostingaffe.Infrastructure.Persistence.McpGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AccessExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("access_expires_at");
+
+                    b.Property<byte[]>("AccessHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("access_hash");
+
+                    b.Property<string>("AccessScope")
+                        .HasColumnType("text")
+                        .HasColumnName("access_scope");
+
+                    b.Property<string>("Challenge")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("challenge");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_at");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("RedirectUri")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("redirect_uri");
+
+                    b.Property<byte[]>("RefreshHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("refresh_hash");
+
+                    b.Property<string>("Resource")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("resource");
+
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("revoked");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scope");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mcp_grant");
+
+                    b.HasIndex("AccessHash")
+                        .IsUnique()
+                        .HasDatabaseName("mcp_grant_access");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("mcp_grant_code");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("mcp_grant_expiry");
+
+                    b.ToTable("mcp_grant", (string)null);
+                });
+
+            modelBuilder.Entity("Hostingaffe.Infrastructure.Persistence.McpRefreshToken", b =>
+                {
+                    b.Property<byte[]>("Hash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash");
+
+                    b.Property<Guid>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.HasKey("Hash")
+                        .HasName("pk_mcp_refresh_token");
+
+                    b.HasIndex("GrantId")
+                        .HasDatabaseName("mcp_refresh_grant");
+
+                    b.ToTable("mcp_refresh_token", (string)null);
+                });
+
             modelBuilder.Entity("Hostingaffe.Domain.Identities.Agent", b =>
                 {
                     b.HasBaseType("Hostingaffe.Domain.Identities.Identity");
@@ -2018,6 +2164,26 @@ namespace Hostingaffe.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_idempotency_identity");
+                });
+
+            modelBuilder.Entity("Hostingaffe.Infrastructure.Persistence.McpGrant", b =>
+                {
+                    b.HasOne("Hostingaffe.Domain.Identities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_mcp_grant_user");
+                });
+
+            modelBuilder.Entity("Hostingaffe.Infrastructure.Persistence.McpRefreshToken", b =>
+                {
+                    b.HasOne("Hostingaffe.Infrastructure.Persistence.McpGrant", null)
+                        .WithMany()
+                        .HasForeignKey("GrantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mcp_refresh_grant");
                 });
 
             modelBuilder.Entity("Hostingaffe.Domain.Identities.Agent", b =>

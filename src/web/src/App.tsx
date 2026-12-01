@@ -68,6 +68,15 @@ export function App() {
     [],
   );
 
+  const mcpSignIn = location.pathname === "/mcp-sign-in";
+  useEffect(() => {
+    if (mcpSignIn && standing.at === "known") {
+      // Only the query survives sign-in. The server validates the client and
+      // callback again before showing this browser the consent form.
+      window.location.replace("/api/oauth/authorize" + location.search);
+    }
+  }, [mcpSignIn, location.search, standing.at]);
+
   if (location.pathname === "/activate") return <Activate onActivated={(me) => { setStanding({ at: "known", me }); navigate("/"); }} />;
   if (location.pathname === "/recover") return <Recover />;
 
@@ -105,13 +114,17 @@ export function App() {
       // Signing in lands where the browser already was, so that a `/device`
       // link a person followed out of a terminal is not lost by the sign-in
       // that page needed (ADR 0005).
-      return <SignIn onSignedIn={(me) => { setStanding({ at: "known", me }); navigate(location.pathname === "/device" ? location.pathname + location.search : "/"); }} />;
+      return <SignIn mcpRequest={mcpSignIn ? location.search : undefined} onSignedIn={(me) => {
+        setStanding({ at: "known", me });
+        if (!mcpSignIn) navigate(location.pathname === "/device" ? location.pathname + location.search : "/");
+      }} />;
 
     case "known":
       // The one screen a signed-in person reaches without the shell: it is the
       // other half of a `ha login` and is opened from a terminal, not from the
       // navigation.
       if (location.pathname === "/device") return <Device name={standing.me.name} />;
+      if (mcpSignIn) return <main aria-busy className="p-6">Opening the authorization request…</main>;
 
       return (
         <SessionProvider

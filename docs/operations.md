@@ -38,11 +38,10 @@ stack trace in a container that restarts every few seconds.
 
 ### Remote MCP
 
-Set `HOSTINGAFFE_MCP_ISSUER` to the OAuth provider’s HTTPS issuer,
-`HOSTINGAFFE_PUBLIC_URL` to the public HTTPS origin and `HOSTINGAFFE_MCP_SUBJECTS`
-to a JSON map of issuer subject IDs to local user UUIDs. MCP is disabled by
-default. The [setup guide](mcp.md) covers provider requirements, client
-registration and a connection check.
+Set `HOSTINGAFFE_PUBLIC_URL` to the instance’s public HTTPS origin. It enables
+the remote MCP endpoint and its built-in OAuth server. Users sign in with their
+existing hostingaffe account. See [Connect an MCP client](mcp.md) for client
+setup and reverse proxy requirements.
 
 ### Transactional email
 

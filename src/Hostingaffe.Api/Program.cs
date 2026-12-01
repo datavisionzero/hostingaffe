@@ -239,6 +239,8 @@ builder.Services.AddHostingaffeMachineAuthentication();
 builder.Services.AddHostingaffeOpenApi();
 if (mcp is not null)
 {
+    builder.Services.AddDataProtection();
+    builder.Services.AddHostingaffeOAuthClients();
     builder.Services.AddMcpOAuth(mcp);
     builder.Services.AddHostingaffeMcp();
 }
@@ -328,6 +330,9 @@ api.MapSmtp();
 if (mcp is not null)
 {
     app.MapMcpDiscovery(mcp);
+    app.MapHostingaffeOAuthClients(mcp);
+    app.MapMcpAuthorization();
+    app.MapMcpTokens(mcp);
     app.MapHostingaffeMcp().WithMetadata(new McpOAuthEndpoint());
 }
 

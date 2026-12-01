@@ -94,7 +94,7 @@ public sealed class SchemaTests(PostgresFixture postgres)
                 "identity", "identity_metadata", "installation", "installation_depends_on",
                 "installation_port", "installation_secret",
                 "machine", "machine_port", "machine_report", "machine_token",
-                "one_time_secret", "page", "provider", "software", "token",
+                "mcp_grant", "mcp_refresh_token", "oauth_clients", "one_time_secret", "page", "provider", "software", "token",
             ],
             tables);
     }
@@ -117,7 +117,7 @@ public sealed class SchemaTests(PostgresFixture postgres)
         Assert.Equal(
             [
                 "AK_provider_key",
-                "PK___EFMigrationsHistory",
+                "PK___EFMigrationsHistory", "PK_oauth_clients",
                 "browser_session_hash", "browser_session_user",
                 "deployment_letters", "deployment_number", "deployment_search", "deployment_when",
                 "device_login_code_hash", "device_login_user_code",
@@ -128,9 +128,11 @@ public sealed class SchemaTests(PostgresFixture postgres)
                 "installation_depends_on_target",
                 "installation_key", "installation_letters", "installation_machine", "installation_search",
                 "installation_secret_letters", "installation_secret_search", "installation_software",
+                "ix_oauth_clients_pending",
                 "machine_host", "machine_key", "machine_letters", "machine_provider",
                 "machine_report_number", "machine_report_when",
                 "machine_search", "machine_token_machine", "machine_token_secret_hash",
+                "mcp_grant_access", "mcp_grant_code", "mcp_grant_expiry", "mcp_refresh_grant",
                 "one_live_secret_per_purpose", "one_time_secret_hash",
                 "page_body_letters", "page_on_installation", "page_on_machine", "page_search",
                 "page_slug", "page_title_letters",
@@ -139,7 +141,7 @@ public sealed class SchemaTests(PostgresFixture postgres)
                 "pk_identity", "pk_identity_metadata", "pk_installation",
                 "pk_installation_depends_on", "pk_installation_port", "pk_installation_secret",
                 "pk_machine", "pk_machine_port", "pk_machine_report", "pk_machine_token",
-                "pk_one_time_secret", "pk_page", "pk_provider", "pk_software", "pk_token",
+                "pk_mcp_grant", "pk_mcp_refresh_token", "pk_one_time_secret", "pk_page", "pk_provider", "pk_software", "pk_token",
                 "provider_key", "provider_letters", "provider_search",
                 "software_key", "software_letters", "software_search", "token_agent", "token_secret_hash",
             ],

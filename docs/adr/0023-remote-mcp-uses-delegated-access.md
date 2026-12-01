@@ -7,14 +7,17 @@ operations have a tool. Calls use the same local identity, application checks
 and history as the REST API. Operations on the caller's filesystem belong to
 the CLI.
 
-The instance acts as an OAuth protected resource. Operators choose an
-authorization server and bind subjects from that issuer to existing hostingaffe
-users by UUID. The issuer handles login, consent, client registration, token
-issuance and key rotation. This lets operators apply their existing login
-policy and avoids giving MCP clients long-lived hostingaffe tokens on sign-in.
+The instance is both the OAuth authorization server and protected resource.
+Adding its one public MCP URL should be enough to connect. Clients discover
+the endpoints and register automatically. Users sign in to hostingaffe and
+approve the requested scopes for the displayed client and callback address.
+The authorization code is bound to the client, callback, resource and an S256
+PKCE challenge. Token records live in the instance database. An OAuth access
+token carries a local user's permissions only at the MCP endpoint.
 
 Discovery is the one exception to [ADR 0002](0002-the-api-lives-under-api.md):
 RFC 9728 places the resource-specific metadata at
-`/.well-known/oauth-protected-resource/api/mcp`. That address and the MCP
-endpoint are enabled together. Existing installations can upgrade without
-configuring an issuer or migrating their accounts.
+`/.well-known/oauth-protected-resource/api/mcp`. The authorization server also
+publishes metadata at `/.well-known/oauth-authorization-server`. The two
+well-known addresses and MCP are enabled together when the operator sets
+the public HTTPS origin.

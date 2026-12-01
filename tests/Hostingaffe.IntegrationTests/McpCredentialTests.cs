@@ -44,7 +44,7 @@ public sealed class McpCredentialTests(PostgresFixture postgres)
         await using var instance = await McpTestInstance.StartAsync(postgres);
         var ct = TestContext.Current.CancellationToken;
         instance.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            instance.Issue(scope: $"{McpOAuth.Scope} {McpOAuth.CredentialScope}"));
+            (await instance.IssueAsync($"{McpOAuth.Scope} {McpOAuth.CredentialScope}")).GetProperty("access_token").GetString());
         // An HTTP header on the envelope cannot make a secret replayable either.
         instance.Client.DefaultRequestHeaders.Add(IdempotencyMiddleware.Header, "envelope");
         var transport = new HttpClientTransport(new()

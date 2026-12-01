@@ -1,15 +1,16 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Hostingaffe.Application.Ports;
-using Hostingaffe.Domain.Identities;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+using Hostingaffe.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Options;
+using System.Text.Encodings.Web;
 using ModelContextProtocol.Protocol;
 
 namespace Hostingaffe.Api.Http;
 
 /// <summary>The protected resource and its single trusted authorization server (RFC 9728).</summary>
-public sealed record McpOAuth(string Issuer, Uri Resource, IReadOnlyDictionary<string, Guid> Subjects)
+public sealed record McpOAuth(string Issuer, Uri Resource)
 {
     public const string Path = "/api/mcp";
     public const string DiscoveryPath = "/.well-known/oauth-protected-resource" + Path;
@@ -17,8 +18,7 @@ public sealed record McpOAuth(string Issuer, Uri Resource, IReadOnlyDictionary<s
     public const string Scheme = "McpAccessToken";
     public const string Scope = "hostingaffe.mcp";
     public const string CredentialScope = "hostingaffe.credentials";
-    public const string IssuerVariable = "HOSTINGAFFE_MCP_ISSUER";
-    public const string SubjectsVariable = "HOSTINGAFFE_MCP_SUBJECTS";
+    public const string OfflineScope = "offline_access";
 
     public Uri Discovery => new(Resource, DiscoveryPath);
 
@@ -29,47 +29,14 @@ public sealed record McpOAuth(string Issuer, Uri Resource, IReadOnlyDictionary<s
 
     public static McpOAuth? FromConfiguration(IConfiguration configuration)
     {
-        var issuer = configuration[IssuerVariable];
-        var bindings = configuration[SubjectsVariable];
-        if (string.IsNullOrWhiteSpace(issuer) && string.IsNullOrWhiteSpace(bindings))
-            return null;
-
-        if (!IsHttpsUri(issuer, out _))
-            throw new ArgumentException($"{IssuerVariable} must identify the HTTPS OAuth issuer.");
-        if (!IsHttpsUri(configuration[SmtpSettings.PublicUrlVariable], out var origin) || origin!.AbsolutePath != "/")
-            throw new ArgumentException($"{SmtpSettings.PublicUrlVariable} must be the public HTTPS origin for MCP.");
-
-        // Use the issuer's opaque subject exactly as issued. A mutable name or
-        // email address must never acquire a local account's authority.
-        var subjects = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        try
-        {
-            using var document = JsonDocument.Parse(bindings ?? string.Empty);
-            if (document.RootElement.ValueKind != JsonValueKind.Object)
-                throw InvalidSubjects();
-            foreach (var binding in document.RootElement.EnumerateObject())
-            {
-                if (string.IsNullOrWhiteSpace(binding.Name) || binding.Value.ValueKind != JsonValueKind.String
-                    || !Guid.TryParseExact(binding.Value.GetString(), "D", out var id)
-                    || id == Guid.Empty || !subjects.TryAdd(binding.Name, id))
-                    throw InvalidSubjects();
-            }
-        }
-        catch (JsonException)
-        {
-            throw InvalidSubjects();
-        }
-        if (subjects.Count == 0) throw InvalidSubjects();
-
-        return new(issuer!, new Uri(origin, Path), subjects);
+        var configured = configuration[SmtpSettings.PublicUrlVariable];
+        if (string.IsNullOrWhiteSpace(configured)) return null;
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var origin) || origin.UserInfo.Length != 0
+            || origin.Query.Length != 0 || origin.Fragment.Length != 0 || origin.AbsolutePath != "/"
+            || origin.Scheme is not ("http" or "https"))
+            throw new ArgumentException($"{SmtpSettings.PublicUrlVariable} must be the public instance origin.");
+        return origin.Scheme == "https" ? new(origin.GetLeftPart(UriPartial.Authority), new Uri(origin, Path)) : null;
     }
-
-    private static ArgumentException InvalidSubjects() => new(
-        $"{SubjectsVariable} must be a non-empty JSON object mapping unique issuer subjects to local user UUIDs.");
-
-    private static bool IsHttpsUri(string? text, out Uri? uri) =>
-        Uri.TryCreate(text, UriKind.Absolute, out uri) && uri.Scheme == Uri.UriSchemeHttps
-        && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0;
 }
 
 public static class McpOAuthExtensions
@@ -77,70 +44,8 @@ public static class McpOAuthExtensions
     public static IServiceCollection AddMcpOAuth(this IServiceCollection services, McpOAuth settings)
     {
         services.AddSingleton(settings);
-        services.AddAuthentication().AddJwtBearer(McpOAuth.Scheme, options =>
-        {
-            options.Authority = settings.Issuer;
-            options.MapInboundClaims = false;
-            options.SaveToken = false;
-            options.IncludeErrorDetails = false;
-            options.TokenValidationParameters = new TokenValidationParameters
-            {
-                RequireSignedTokens = true,
-                ValidateIssuerSigningKey = true,
-                ValidateIssuer = true,
-                // Pin the configured issuer even if the discovery document
-                // names another issuer sharing its keys.
-                IssuerValidator = (issuer, _, _) => issuer == settings.Issuer
-                    ? issuer : throw new SecurityTokenInvalidIssuerException(),
-                ValidateAudience = true,
-                ValidAudience = settings.Resource.AbsoluteUri,
-                IgnoreTrailingSlashWhenValidatingAudience = false,
-                RequireExpirationTime = true,
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero,
-                TypeValidator = (type, _, _) =>
-                    string.Equals(type, "at+jwt", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(type, "application/at+jwt", StringComparison.OrdinalIgnoreCase)
-                        ? type : throw new SecurityTokenInvalidTypeException(),
-                ValidAlgorithms = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512"],
-            };
-            options.Events = new JwtBearerEvents
-            {
-                OnTokenValidated = async context =>
-                {
-                    var subject = context.Principal?.FindFirst("sub")?.Value;
-                    var client = context.Principal?.FindFirst("client_id")?.Value;
-                    if (subject is not null && !string.IsNullOrWhiteSpace(client)
-                        && subject != client && settings.Subjects.TryGetValue(subject, out var userId))
-                    {
-                        var identities = context.HttpContext.RequestServices.GetRequiredService<IIdentities>();
-                        if (await identities.FindUserAsync(userId, context.HttpContext.RequestAborted)
-                            is { State: UserState.Active } user)
-                        {
-                            context.HttpContext.Features.Set(new Caller(user.Id, user.Kind, user.Name,
-                                user.Administrator, null, Guid.Empty, string.Empty, default));
-                            return;
-                        }
-                    }
-                    context.Fail("The subject has no active local account.");
-                },
-                OnChallenge = context =>
-                {
-                    context.HandleResponse();
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    SetChallenge(context.Response, settings, context.AuthenticateFailure is null ? null : "invalid_token");
-                    return Task.CompletedTask;
-                },
-                OnForbidden = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    var scopes = context.HttpContext.Features.Get<CredentialScopeRequired>() is null
-                        ? McpOAuth.Scope : $"{McpOAuth.Scope} {McpOAuth.CredentialScope}";
-                    SetChallenge(context.Response, settings, "insufficient_scope", scopes);
-                    return Task.CompletedTask;
-                },
-            };
-        });
+        services.AddScoped<McpGrants>();
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, McpAccessTokenHandler>(McpOAuth.Scheme, null);
         services.AddAuthorizationBuilder().AddPolicy(McpOAuth.Policy, policy =>
         {
             policy.AddAuthenticationSchemes(McpOAuth.Scheme).RequireAuthenticatedUser();
@@ -159,7 +64,7 @@ public static class McpOAuthExtensions
 
     public static void MapMcpDiscovery(this IEndpointRouteBuilder endpoints, McpOAuth settings)
     {
-        endpoints.MapGet(McpOAuth.DiscoveryPath, (HttpContext context) =>
+        IResult Metadata(HttpContext context)
         {
             // Metadata is public, including to a browser-based OAuth client.
             context.Response.Headers.AccessControlAllowOrigin = "*";
@@ -170,10 +75,12 @@ public static class McpOAuthExtensions
                 scopes_supported = new[] { McpOAuth.Scope },
                 bearer_methods_supported = new[] { "header" },
             });
-        }).WithMetadata(new McpOAuthEndpoint()).AllowAnonymous().ExcludeFromDescription();
+        }
+        foreach (var path in new[] { McpOAuth.DiscoveryPath, "/.well-known/oauth-protected-resource" })
+            endpoints.MapGet(path, Metadata).WithMetadata(new McpOAuthEndpoint()).AllowAnonymous().ExcludeFromDescription();
     }
 
-    private sealed class CredentialScopeRequired;
+    internal sealed class CredentialScopeRequired;
 
     private static async Task<bool> CallsCredentialTool(HttpRequest request)
     {
@@ -210,9 +117,46 @@ public static class McpOAuthExtensions
         }
     }
 
-    private static void SetChallenge(HttpResponse response, McpOAuth settings, string? error, string scopes = McpOAuth.Scope)
+    internal static void SetChallenge(HttpResponse response, McpOAuth settings, string? error, string scopes = McpOAuth.Scope)
     {
         var challenge = $"Bearer resource_metadata=\"{settings.Discovery.AbsoluteUri}\", scope=\"{scopes}\"";
         response.Headers.WWWAuthenticate = error is null ? challenge : $"{challenge}, error=\"{error}\"";
+    }
+}
+
+
+internal sealed class McpAccessTokenHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
+    McpOAuth settings, McpGrants grants) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue("Authorization", out var header)) return AuthenticateResult.NoResult();
+        var value = header.ToString();
+        if (header.Count != 1 || !value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return AuthenticateResult.Fail("An MCP bearer access token is required.");
+        var admitted = await grants.AuthenticateAsync(value[7..], settings.Resource.AbsoluteUri, Context.RequestAborted);
+        if (admitted is not { } grant) return AuthenticateResult.Fail("Invalid MCP access token.");
+        Context.Features.Set(grant.Caller);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([
+            new Claim(ClaimTypes.NameIdentifier, grant.Caller.Id.ToString()), new Claim("scope", grant.Scope)
+        ], Scheme.Name));
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
+    }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status401Unauthorized;
+        McpOAuthExtensions.SetChallenge(Response, settings, Request.Headers.ContainsKey("Authorization") ? "invalid_token" : null);
+        return Task.CompletedTask;
+    }
+
+    protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        var scopes = Context.Features.Get<McpOAuthExtensions.CredentialScopeRequired>() is null
+            ? McpOAuth.Scope : $"{McpOAuth.Scope} {McpOAuth.CredentialScope}";
+        McpOAuthExtensions.SetChallenge(Response, settings, "insufficient_scope", scopes);
+        return Task.CompletedTask;
     }
 }

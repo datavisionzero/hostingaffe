@@ -225,6 +225,8 @@ public sealed class Transactions(HostingaffeDbContext context, InstanceSettings 
                 [settings.ReportRetention, Batch], cancellationToken);
         }
 
+        await McpGrants.PurgeExpiredAsync(context, cancellationToken);
+
         // A device login is worth nothing ten minutes after it was made, whether
         // it was approved, refused or never answered. A day's grace, so that a
         // person who ran `ha login` and walked away still reads why it failed.

@@ -34,6 +34,7 @@ public static class InfrastructureServices
         services.AddScoped<SchemaMigrator>();
 
         services.AddScoped<IIdentities, Identities>();
+        services.AddScoped<IRegisteredOAuthClients, RegisteredOAuthClients>();
         services.AddScoped<ITokens, Tokens>();
         services.AddScoped<IMachines, Machines>();
         services.AddScoped<IProviders, Providers>();

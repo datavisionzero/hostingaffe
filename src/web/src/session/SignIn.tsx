@@ -4,7 +4,7 @@ import { api, describe, type Me } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function SignIn({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
+export function SignIn({ onSignedIn, mcpRequest }: { onSignedIn: (me: Me) => void; mcpRequest?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
     <Field label="Password"><Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
     {refusal && <p role="alert" className="text-destructive text-sm">{refusal}</p>}
     <Button type="submit" disabled={asking || !email || !password} className="w-full">Sign in</Button>
-    <Link to="/recover" className="text-brand block text-center text-sm hover:underline">Forgot your password?</Link>
+    <Link to="/recover" state={{ mcpRequest }} className="text-brand block text-center text-sm hover:underline">Forgot your password?</Link>
   </form></AuthFrame>;
 }
 

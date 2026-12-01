@@ -185,6 +185,69 @@ create index identity_metadata_identity on identity_metadata (identity_id, repor
 What an agent reported about itself, kept as a trail beside the current one on
 `identity`.
 
+## MCP client registrations and grants
+
+The integrated OAuth server uses three tables. A dynamic registration starts
+with a 24-hour expiry. The first approved grant clears that expiry in the
+transaction that records consent. New registrations remove expired pending
+rows. A confidential client's secret is shown once and stored as a SHA-256
+digest. Clients identified by a published metadata document have no
+registration row.
+
+```sql
+create table oauth_clients (
+    id                      varchar(32)  primary key,
+    name                    varchar(120) not null,
+    auth_method             varchar(32)  not null,
+    redirect_uris           text[]       not null,
+    secret_digest           bytea,
+    registration_expires_at timestamptz
+);
+create index ix_oauth_clients_pending on oauth_clients (registration_expires_at)
+    where registration_expires_at is not null;
+
+create table mcp_grant (
+    id                uuid        primary key,
+    user_id           uuid        not null references identity (id),
+    client_id         text        not null,
+    redirect_uri      text        not null,
+    resource          text        not null,
+    scope             text        not null,
+    challenge         text        not null,
+    code_hash         bytea       not null,
+    code_expires_at   timestamptz not null,
+    expires_at        timestamptz not null,
+    access_hash       bytea,
+    access_expires_at timestamptz,
+    access_scope      text,
+    refresh_hash      bytea,
+    revoked           boolean     not null
+);
+create unique index mcp_grant_code   on mcp_grant (code_hash);
+create unique index mcp_grant_access on mcp_grant (access_hash);
+create index mcp_grant_expiry on mcp_grant (expires_at);
+
+create table mcp_refresh_token (
+    hash     bytea primary key,
+    grant_id uuid  not null references mcp_grant (id) on delete cascade
+);
+create index mcp_refresh_grant on mcp_refresh_token (grant_id);
+```
+
+The five-minute authorization code binds the user, client, exact callback,
+resource, scope and S256 challenge. Redemption locks the grant row, verifies
+those bindings and issues an access token and a refresh token. The access
+token lasts up to 15 minutes. The entire grant expires 30 days after
+redemption. Refresh rotates both tokens under the same row lock. Every refresh
+digest is retained until the grant expires so that reuse of an old refresh
+token can revoke the whole family. Revocation also invalidates the current
+access token. Each protected request checks the grant and the user's current
+state and permissions.
+
+The ordinary write sweep and each new consent remove up to twenty expired
+grants. Deleting a grant removes its refresh digests. OAuth codes and tokens
+are generated from 32 random bytes and stored only as SHA-256 digests.
+
 ## Machines
 
 The first record of the product itself (`CONTEXT.md`, Machine).

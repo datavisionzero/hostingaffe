@@ -94,7 +94,8 @@ the REST endpoints are mapped into the `/api` group. The optional MCP transport
 at `/api/mcp` uses the official C# SDK, with its own OAuth authentication
 scheme and named tools backed by the same HTTP handlers. The tool schemas
 come from the OpenAPI contract embedded in the binary. Protected resource
-metadata has a well-known address outside the prefix, as recorded in
+metadata and the built-in OAuth authorization server each have a well-known
+address outside the prefix, as recorded in
 [ADR 0023](adr/0023-remote-mcp-uses-delegated-access.md).
 
 ## The CLI
