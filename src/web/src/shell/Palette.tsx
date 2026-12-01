@@ -152,7 +152,7 @@ function PaletteBody({ onOpenChange, onShortcuts }: Omit<PaletteProps, "open">) 
 
     // The palette is the other way to everything the screens offer, so what
     // can be created is reachable from it too.
-    list.push({ id: "create:page", label: "Create page", group: "Create", run: go("/pages/new") });
+    list.push({ id: "create:page", label: "Create page", group: "Create", run: go("/create/page") });
 
     list.push(
       { id: "theme:light", label: "Light theme", group: "Appearance", run: () => { onOpenChange(false); setTheme("light"); } },

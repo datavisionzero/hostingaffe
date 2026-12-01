@@ -20,7 +20,7 @@ export function ProviderListView() {
   return (
     <>
       <PageHeader title="Providers" meta={asked.at === "known" ? `${rows.length}` : undefined}>
-        <Link className={buttonVariants({ size: "sm" })} to="/providers/new">Add provider</Link>
+        <Link className={buttonVariants({ size: "sm" })} to="/create/provider">Add provider</Link>
       </PageHeader>
       <Filters filters={[]} params={params} setParams={setParams}
         find={{ label: "Find", placeholder: "Part of a key or a name", value: find }} />

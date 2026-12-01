@@ -10,6 +10,7 @@ import { SessionContext } from "./context";
 export type Session = {
   me: Me;
   signOut: () => void;
+  signOutState?: "pending" | "failed";
 };
 
 

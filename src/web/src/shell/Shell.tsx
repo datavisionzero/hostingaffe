@@ -11,6 +11,7 @@ import { SoftwareListView } from "@/record/SoftwareListView";
 import { ProviderListView } from "@/record/ProviderListView";
 import { OverviewView } from "@/record/OverviewView";
 import { HistoryView } from "@/record/HistoryView";
+import { useSession } from "@/session/useSession";
 import { SettingsView } from "@/settings/SettingsView";
 import { AdminView } from "@/settings/AdminView";
 import { AccountMenu } from "./AccountMenu";
@@ -44,6 +45,7 @@ const FileView = lazy(() => import("@/record/FileView").then((module) => ({ defa
  */
 export function Shell() {
   const navigate = useNavigate();
+  const { signOut, signOutState } = useSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -74,7 +76,7 @@ export function Shell() {
         setShortcutsOpen(true);
       } else if (is("global:create", event)) {
         event.preventDefault();
-        void navigate("/pages/new");
+        void navigate("/create/page");
       }
     }
 
@@ -112,6 +114,14 @@ export function Shell() {
           <AccountMenu onShortcuts={() => setShortcutsOpen(true)} />
         </header>
 
+        {signOutState === "pending" && <p role="status" className="border-b px-4 py-2 text-sm">Signing out…</p>}
+        {signOutState === "failed" && (
+          <div role="alert" className="flex items-center justify-between gap-3 border-b px-4 py-2 text-sm">
+            <span>The instance did not confirm sign-out.</span>
+            <Button size="sm" variant="outline" onClick={signOut}>Try again</Button>
+          </div>
+        )}
+
         <Routes>
           <Route path="/" element={<OverviewView />} />
           <Route path="/settings/*" element={<SettingsView />} />
@@ -125,7 +135,7 @@ export function Shell() {
           <Route path="/software" element={<SoftwareListView />} />
           <Route path="/software/:key" element={<Screen><SoftwareView /></Screen>} />
           <Route path="/providers" element={<ProviderListView />} />
-          <Route path="/providers/new" element={<Screen><NewProviderView /></Screen>} />
+          <Route path="/create/provider" element={<Screen><NewProviderView /></Screen>} />
           <Route path="/providers/:key" element={<Screen><ProviderView /></Screen>} />
           <Route path="/hosting-map" element={<Screen><HostingMapView /></Screen>} />
           <Route path="/installations" element={<InstallationsView />} />
@@ -133,7 +143,7 @@ export function Shell() {
           <Route path="/installations/:key/files/*" element={<Screen><FileView owner="installation" /></Screen>} />
           <Route path="/history" element={<HistoryView />} />
           <Route path="/pages" element={<PagesView />} />
-          <Route path="/pages/new" element={<Suspense fallback={<Busy title="Loading the screen…" />}><NewPageView /></Suspense>} />
+          <Route path="/create/page" element={<Suspense fallback={<Busy title="Loading the screen…" />}><NewPageView /></Suspense>} />
           <Route path="/pages/:slug" element={<Suspense fallback={<Busy title="Loading the screen…" />}><PageView /></Suspense>} />
           {/* A typed or stale address is answered inside the frame rather than
               redirected away: silently landing somewhere else hides the typo,

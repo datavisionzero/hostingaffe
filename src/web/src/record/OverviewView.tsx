@@ -75,31 +75,22 @@ export function OverviewView() {
 /**
  * One machine, and what has lately happened on it.
  *
- * The tile as a whole leads to the history of that machine — what happened is
- * the question it raises — and the key leads to the machine itself. They are
- * two links and not one nested in the other: the one that covers the tile lies
- * under the header, and the header is what is clicked where a reader aims at
- * the name.
+ * The activity link covers the tile. The key and installation links sit
+ * above it so each opens its own record.
  */
 function Tile({ machine, window }: { machine: MachineSummary; window: string }) {
   const activity = machine.activity;
 
   return (
     <li className="relative rounded-md border transition-colors hover:bg-accent/40">
-      <Link
-        to={historyPath({ machine: machine.key })}
-        className="absolute inset-0 rounded-md"
-        aria-label={`What has been going on on ${machine.key}`}
-      />
-
-      <div className="relative flex gap-4 p-4">
+      <div className="flex gap-4 p-4">
         <MachineAvatar machine={machine} size={56} />
 
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-2">
             <Link
               to={machinePath(machine.key)}
-              className="relative font-mono text-sm font-medium hover:underline"
+              className="relative z-10 font-mono text-sm font-medium hover:underline"
             >
               {machine.key}
             </Link>
@@ -124,7 +115,7 @@ function Tile({ machine, window }: { machine: MachineSummary; window: string }) 
                 <>
                   <Link
                     to={installationPath(activity.latest.installation)}
-                    className="relative font-mono text-xs hover:underline"
+                    className="relative z-10 font-mono text-xs hover:underline"
                   >
                     {activity.latest.installation}
                   </Link>{" "}
@@ -138,7 +129,12 @@ function Tile({ machine, window }: { machine: MachineSummary; window: string }) 
           </p>
 
           <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-            <span>{changes(activity, window)}</span>
+            <Link
+              to={historyPath({ machine: machine.key })}
+              className="text-brand underline-offset-2 after:absolute after:inset-0 after:rounded-md hover:underline"
+            >
+              {changes(activity, window)}<span className="sr-only"> — history of {machine.key}</span>
+            </Link>
             <span>
               {machine.last_seen === null ? "Never reported" : `Reported ${ago(machine.last_seen)}`}
             </span>
@@ -162,7 +158,7 @@ function installations(activity: MachineSummary["activity"]): string {
 
 /** What happened in the window, counting a deployment as the change it is. */
 function changes(activity: MachineSummary["activity"], window: string): string {
-  if (activity == null) return "";
+  if (activity == null) return "History";
 
   const many = activity.changes + activity.deployments;
 

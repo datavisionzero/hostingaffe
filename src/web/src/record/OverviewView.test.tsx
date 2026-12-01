@@ -51,7 +51,7 @@ describe("the overview (ADR 0018)", () => {
 
     const tile = await screen.findByRole("listitem");
 
-    expect(within(tile).getByRole("link", { name: /What has been going on on ex44/ }))
+    expect(within(tile).getByRole("link", { name: /4 changes in 7d.*history of ex44/ }))
       .toHaveAttribute("href", "/history?machine=ex44");
     // And the key itself leads to the machine.
     expect(within(tile).getByRole("link", { name: "ex44" })).toHaveAttribute("href", "/machines/ex44");

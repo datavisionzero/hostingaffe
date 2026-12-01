@@ -23,6 +23,12 @@ function shell(path: string) {
   const instance = installInstance({
     "GET /api/pages": (request) =>
       new URL(request.url).searchParams.get("q") === "nothing" ? [] : [aPage("architecture", "The web shell")],
+    "GET /api/pages/new": { body: { ...aPage("new", "Recovery notes"), body: "", author: aUser } },
+    "GET /api/providers/new": {
+      key: "new", name: "Example Provider", description: "", emblem: null, emblem_palette: null,
+      created_by: aUser, updated_by: aUser, updated_at: "2026-09-02T10:00:00Z", created_at: "2026-09-02T10:00:00Z",
+    },
+    "GET /api/providers/new/history": [],
     "GET /api/machines": [],
     "GET /api/providers": [],
     "GET /api/hosting-map": { providers: [], machines: [] },
@@ -68,7 +74,15 @@ describe("the shell (ADR 0006)", () => {
     shell("/providers");
     expect(await screen.findByRole("heading", { name: "Providers" })).toBeInTheDocument();
     expect(await screen.findByText("No providers yet.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add provider" })).toHaveAttribute("href", "/providers/new");
+    expect(screen.getByRole("link", { name: "Add provider" })).toHaveAttribute("href", "/create/provider");
+  });
+
+  it.each([
+    ["/pages/new", /Recovery notes/],
+    ["/providers/new", /Example Provider/],
+  ] as const)("opens the existing record at %s", async (path, title) => {
+    shell(path);
+    expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
   });
 
   it("opens the hosting map without replacing the overview route", async () => {

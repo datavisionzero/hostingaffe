@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, whenSignedOut, type Me } from "@/api/client";
 import { SignIn } from "@/session/SignIn";
-import { SessionProvider } from "@/session/Session";
+import { SessionProvider, type Session } from "@/session/Session";
 import { Activate } from "@/session/Activate";
 import { Recover } from "@/session/Recover";
 import { Device } from "@/session/Device";
@@ -19,7 +19,7 @@ type Standing =
   | { at: "asking" }
   | { at: "unreachable" }
   | { at: "stranger" }
-  | { at: "known"; me: Me };
+  | { at: "known"; me: Me; signOutState?: Session["signOutState"] };
 
 export function App() {
   const [standing, setStanding] = useState<Standing>({ at: "asking" });
@@ -77,6 +77,24 @@ export function App() {
     }
   }, [mcpSignIn, location.search, standing.at]);
 
+  async function signOut() {
+    if (standing.at !== "known" || standing.signOutState === "pending") return;
+    const pending = { ...standing, signOutState: "pending" as const };
+    setStanding(pending);
+
+    let ended = false;
+    try {
+      const { response } = await api.DELETE("/api/session");
+      ended = response.ok || response.status === 401;
+    } catch {
+      // A lost connection leaves the session's state unknown. Retrying is safe.
+    }
+    setStanding((current) => {
+      if (current !== pending) return current;
+      return ended ? { at: "stranger" } : { ...pending, signOutState: "failed" };
+    });
+  }
+
   if (location.pathname === "/activate") return <Activate onActivated={(me) => { setStanding({ at: "known", me }); navigate("/"); }} />;
   if (location.pathname === "/recover") return <Recover />;
 
@@ -111,12 +129,11 @@ export function App() {
       );
 
     case "stranger":
-      // Signing in lands where the browser already was, so that a `/device`
-      // link a person followed out of a terminal is not lost by the sign-in
-      // that page needed (ADR 0005).
+      // Sign-in stands in for the requested screen until the session is ready.
+      // Keeping that route also preserves its query and fragment.
       return <SignIn mcpRequest={mcpSignIn ? location.search : undefined} onSignedIn={(me) => {
         setStanding({ at: "known", me });
-        if (!mcpSignIn) navigate(location.pathname === "/device" ? location.pathname + location.search : "/");
+        if (location.pathname === "/login") void navigate("/", { replace: true });
       }} />;
 
     case "known":
@@ -130,9 +147,8 @@ export function App() {
         <SessionProvider
           value={{
             me: standing.me,
-            signOut: () => {
-              void api.DELETE("/api/session").finally(() => setStanding({ at: "stranger" }));
-            },
+            signOut,
+            signOutState: standing.signOutState,
           }}
         >
           <Shell />

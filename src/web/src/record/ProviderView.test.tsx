@@ -27,7 +27,7 @@ it("lists providers, including a usable empty state and creation route", async (
   installInstance({ "GET /api/providers": [] });
   renderAt("/providers", <ProviderListView />);
   expect(await screen.findByText("No providers yet.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Add provider" })).toHaveAttribute("href", "/providers/new");
+  expect(screen.getByRole("link", { name: "Add provider" })).toHaveAttribute("href", "/create/provider");
 });
 
 it("draws each provider's emblem in the list", async () => {
@@ -45,8 +45,8 @@ it("creates a provider with its description", async () => {
       return { status: 201, body: { ...provider, description: "A Markdown note." } };
     },
   });
-  renderAt("/providers/new", <Routes>
-    <Route path="/providers/new" element={<NewProviderView />} />
+  renderAt("/create/provider", <Routes>
+    <Route path="/create/provider" element={<NewProviderView />} />
     <Route path="/providers/:key" element={<p>Provider created</p>} />
   </Routes>);
 

@@ -50,7 +50,7 @@ it("lists the wiki by slug, and says who touched what last", async () => {
 
   expect(await screen.findByRole("link", { name: /architecture/ })).toHaveAttribute("href", "/pages/architecture");
   expect(screen.getByText("quiet-otter-42", { exact: false })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "New page" })).toHaveAttribute("href", "/pages/new");
+  expect(screen.getByRole("link", { name: "New page" })).toHaveAttribute("href", "/create/page");
 });
 
 // One flat list reads as though every page held for every machine. Most of them
@@ -283,7 +283,7 @@ it("asks for the slug when a page is created", async () => {
   const instance = installInstance({
     "POST /api/pages": { status: 201, body: page },
   });
-  renderAt("/pages/new", <Routes><Route path="/pages/new" element={<NewPageView />} /></Routes>);
+  renderAt("/create/page", <Routes><Route path="/create/page" element={<NewPageView />} /></Routes>);
   const user = userEvent.setup();
 
   await user.type(screen.getByLabelText("Slug"), "architecture");

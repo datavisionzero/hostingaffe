@@ -71,7 +71,7 @@ export function PagesView() {
   return (
     <>
       <PageHeader title="Pages" meta={asked.at === "known" ? `${asked.value.length}` : undefined}>
-        <Button size="sm" render={<Link to="/pages/new" />}>New page</Button>
+        <Button size="sm" render={<Link to="/create/page" />}>New page</Button>
       </PageHeader>
       {/* The search is what this wiki has instead of a tree, so it stands above
           the list rather than behind a filter sheet — and the machine beside
