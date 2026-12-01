@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/datavisionzero/hostingaffe/src/cli/internal/config"
 )
 
 // A login as it goes: the instance begins one, ha prints the code and polls,
@@ -201,6 +203,39 @@ func TestALogoutRevokesThisMachinesTokenAndForgetsIt(t *testing.T) {
 	}
 	if _, held := store.entries[server.URL]; held {
 		t.Fatal("the keychain should no longer hold this instance's token")
+	}
+}
+
+func TestLoggingOutOfAnotherInstanceKeepsTheSignedInInstancesFile(t *testing.T) {
+	f := &fake{version: "0.0.0-dev", answer: func(r *http.Request) (int, string) {
+		if r.Method == http.MethodDelete {
+			return 204, ""
+		}
+		return 200, `{"token":{"id":"22222222-2222-2222-2222-222222222222"}}`
+	}}
+	server := httptest.NewServer(f.handler())
+	defer server.Close()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	tokenFile := filepath.Join(dir, "token")
+	if err := config.WriteTokenFile(tokenFile, "signed-in-instance"); err != nil {
+		t.Fatal(err)
+	}
+	saved := config.File{Instance: "https://signed-in.example.test", TokenFile: tokenFile}
+	if err := config.Save(path, saved); err != nil {
+		t.Fatal(err)
+	}
+	store := &memory{entries: map[string]string{server.URL: "other-instance"}}
+	code, _, stderr := runWith(t, server, store, map[string]string{"HOSTINGAFFE_CONFIG": path}, "--url", server.URL, "logout")
+	if code != 0 || !strings.Contains(stderr, "Signed out") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if got, err := config.Load(path); err != nil || got != saved {
+		t.Fatalf("configuration changed: %+v (%v)", got, err)
+	}
+	if got := read(t, tokenFile); got != "signed-in-instance\n" {
+		t.Fatal("other instance's token file was changed")
 	}
 }
 

@@ -51,7 +51,7 @@ func TestTheTokenLadderIsTheVariableThenTheFileThenTheKeychain(t *testing.T) {
 
 	in := Input{
 		Getenv:       env(map[string]string{EnvToken: " ha_from-the-environment "}),
-		File:         File{TokenFile: path},
+		File:         File{Instance: "https://hosting.example.test/", TokenFile: path},
 		ReadKeychain: func(string) (string, error) { return "ha_from-the-keychain", nil },
 	}
 
@@ -63,6 +63,12 @@ func TestTheTokenLadderIsTheVariableThenTheFileThenTheKeychain(t *testing.T) {
 	in.Getenv = env(nil)
 	if token, from, _ := in.ResolveToken("https://hosting.example.test"); token != "ha_from-the-file" || from != path {
 		t.Fatalf("expected the token file, got %q from %q", token, from)
+	}
+
+	for _, address := range []string{"https://staging.example.test", "https://hosting.example.test:8443", "https://hosting.example.test/team"} {
+		if token, from, err := in.ResolveToken(address); err != nil || token != "ha_from-the-keychain" || from != "the keychain" {
+			t.Fatalf("expected the keychain for %s, got %q from %q (%v)", address, token, from, err)
+		}
 	}
 
 	in.File = File{}

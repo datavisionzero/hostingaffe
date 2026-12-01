@@ -40,12 +40,24 @@ func (in Input) ResolveAddress() (string, error) {
 			"no instance: run `ha login --url https://hosting.example.com`, or set %s.", EnvURL)}
 	}
 
-	address = strings.TrimRight(address, "/")
+	address = normalizedAddress(address)
 	if err := CheckAddress(address, in.AllowsPlainHTTP()); err != nil {
 		return "", err
 	}
 
 	return address, nil
+}
+
+func normalizedAddress(address string) string {
+	return strings.TrimRight(strings.TrimSpace(address), "/")
+}
+
+// TokenPath returns the token file saved by a login at this instance.
+func (f File) TokenPath(address string) string {
+	if normalizedAddress(f.Instance) == address {
+		return strings.TrimSpace(f.TokenFile)
+	}
+	return ""
 }
 
 // ResolveToken answers the token and where it came from. The environment wins,
@@ -57,7 +69,7 @@ func (in Input) ResolveToken(address string) (string, string, error) {
 		return token, EnvToken, nil
 	}
 
-	if path := strings.TrimSpace(in.File.TokenFile); path != "" {
+	if path := in.File.TokenPath(address); path != "" {
 		token, err := ReadTokenFile(path)
 		if err != nil {
 			return "", "", err

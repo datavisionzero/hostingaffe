@@ -73,9 +73,9 @@ the rung each answer came from.
 **The instance** — `--url`, then `HOSTINGAFFE_URL`, then the instance this
 machine signed in to.
 
-**The token** — `HOSTINGAFFE_TOKEN`, then the token file if one was chosen, then
-the keychain. The environment wins because that is how an agent receives its own
-token and how CI holds one. `ha` never says which kind it holds: the server
+**The token** — `HOSTINGAFFE_TOKEN`, then the token file chosen at login for this
+instance, then this instance's keychain entry. The environment wins because that
+is how an agent receives its own token and how CI holds one. `ha` never says which kind it holds: the server
 tells a user token from an agent token (planaffe ADR 0015).
 
 ```
@@ -598,10 +598,13 @@ endpoint for it would be a second place that has to learn every entity the model
 grows. That makes it many requests — an export is complete and rare, and that is
 what pays for it.
 
-**`--dir` must be absent, empty, or an export.** A directory holding an export is
-replaced, because re-exporting is the ordinary thing to do; anything else is
-left alone and said so before a single request goes out, because `ha` does not
-remove what it did not write.
+**`--dir` must be absent, empty, or an export.** A new export is written to a temporary
+directory beside the destination. Once all reads and writes succeed, it replaces
+the previous export. A failure while gathering or writing leaves the previous
+export available. Other nonempty directories are refused before the first request.
+Only one export can publish to a destination at a time. If the process is killed
+during replacement, check the sibling `.ha-export-*` directory for `previous`
+and `next` before removing the destination's stale `.ha-export-lock` directory.
 
 ## Searching
 

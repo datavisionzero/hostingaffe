@@ -280,6 +280,55 @@ func TestAnExportOnlyReplacesAnExport(t *testing.T) {
 	}
 }
 
+func TestExportIntoTheWorkingDirectory(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	f := exported()
+	server := httptest.NewServer(f.handler())
+	defer server.Close()
+	for range 2 {
+		if code, _, stderr := run(t, server, "export", "--dir", "."); code != exit.OK {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		if got := read(t, "README.md"); got != read(t, filepath.Join(dir, "README.md")) {
+			t.Fatal("the current directory lost its name")
+		}
+	}
+}
+
+func TestFailedExportKeepsThePreviousTree(t *testing.T) {
+	for _, failure := range []string{"read", "write"} {
+		t.Run(failure, func(t *testing.T) {
+			f := exported()
+			answer := f.answer
+			f.answer = func(r *http.Request) (int, string) {
+				if failure == "read" {
+					return http.StatusUnauthorized, `{"title":"Sign in again."}`
+				}
+				code, body := answer(r)
+				if r.URL.Path == "/api/machines/ex44/files/sites/logaffe.caddy" {
+					body = strings.Replace(body, "sites/logaffe.caddy", "", 1)
+				}
+				return code, body
+			}
+			server := httptest.NewServer(f.handler())
+			defer server.Close()
+
+			dir := t.TempDir()
+			marker := filepath.Join(dir, "export.json")
+			if err := os.WriteFile(marker, []byte("previous export"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if code, _, _ := run(t, server, "export", "--dir", dir); code == exit.OK {
+				t.Fatal("expected export to fail")
+			}
+			if content := read(t, marker); content != "previous export" {
+				t.Fatal("previous export was replaced")
+			}
+		})
+	}
+}
+
 func TestExportWithoutADirIsExitTwo(t *testing.T) {
 	f := exported()
 	server := httptest.NewServer(f.handler())

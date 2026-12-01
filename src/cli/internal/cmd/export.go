@@ -31,7 +31,7 @@ func newExport(g *globals) *cobra.Command {
 			if dir == "" {
 				return &config.UsageError{Message: "an export is written somewhere: --dir PATH."}
 			}
-			if err := clearForExport(dir); err != nil {
+			if err := checkExportDir(dir); err != nil {
 				return err
 			}
 
@@ -44,7 +44,7 @@ func newExport(g *globals) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := write(dir, record); err != nil {
+			if err := replaceExport(dir, record); err != nil {
 				return err
 			}
 
@@ -129,12 +129,9 @@ func (r *record) files() int {
 	return count
 }
 
-// clearForExport settles where the export may be written before a single
-// request goes out. An empty directory or none at all is written into; one that
-// already holds an export is replaced, because re-exporting is the ordinary
-// thing to do; anything else is left alone, because `ha` does not delete what it
-// did not write.
-func clearForExport(dir string) error {
+// Refuse unrelated destinations before reading the record, and check again
+// during replacement in case the destination changed while the export ran.
+func checkExportDir(dir string) error {
 	entries, err := os.ReadDir(dir)
 	switch {
 	case os.IsNotExist(err):
@@ -145,14 +142,114 @@ func clearForExport(dir string) error {
 		return nil
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "export.json")); err != nil {
+	marker, err := os.Stat(filepath.Join(dir, "export.json"))
+	if err != nil || !marker.Mode().IsRegular() {
 		return &config.UsageError{
 			Message: fmt.Sprintf("%s is not empty and is not an export; nothing there is ha's to remove.", dir),
 		}
 	}
+	return nil
+}
 
-	if err := os.RemoveAll(dir); err != nil {
-		return &config.UsageError{Message: fmt.Sprintf("cannot replace the export in %s: %v", dir, err)}
+func replaceExport(dir string, whole *record) error {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	parent := filepath.Dir(dir)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
+	work, err := os.MkdirTemp(parent, ".ha-export-")
+	if err != nil {
+		return err
+	}
+	// Remove only the new tree on failure. If even restoring the old tree
+	// fails, leave it in place at the recovery path reported below.
+	defer os.Remove(work)
+	next := filepath.Join(work, "next")
+	defer os.RemoveAll(next)
+	if err := write(next, whole); err != nil {
+		return err
+	}
+
+	// Serialise publication to the same destination, including when both
+	// callers are exporting into their working directory.
+	lock := filepath.Join(parent, "."+filepath.Base(dir)+".ha-export-lock")
+	if err := os.Mkdir(lock, 0o700); err != nil {
+		return &config.UsageError{Message: fmt.Sprintf("cannot lock export destination %s: %v", dir, err)}
+	}
+	defer os.Remove(lock)
+
+	previous := filepath.Join(work, "previous")
+	// Keep the destination's access mode when an operator exports into a
+	// private directory. The working directory itself is private throughout.
+	if info, err := os.Stat(dir); err == nil {
+		if cwd, err := os.Stat("."); err == nil && os.SameFile(info, cwd) {
+			// Keep the shell's working directory at the same inode.
+			return replaceWorkingDir(dir, next, previous)
+		}
+		if err := os.Chmod(next, info.Mode().Perm()); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+
+	err = os.Rename(dir, previous)
+	if os.IsNotExist(err) {
+		return os.Rename(next, dir)
+	}
+	if err != nil {
+		return err
+	}
+	if err = checkExportDir(previous); err == nil {
+		err = os.Rename(next, dir)
+	}
+	if err != nil {
+		if restoreErr := os.Rename(previous, dir); restoreErr != nil {
+			return fmt.Errorf("cannot install export: %w; previous directory is at %s (restore failed: %v)", err, previous, restoreErr)
+		}
+		return err
+	}
+	return os.RemoveAll(previous)
+}
+
+func replaceWorkingDir(dir, next, previous string) error {
+	if err := checkExportDir(dir); err != nil {
+		return err
+	}
+	if err := os.Mkdir(previous, 0o700); err != nil {
+		return err
+	}
+	defer os.Remove(previous)
+	if err := moveExportEntries(dir, previous); err != nil {
+		return err
+	}
+	if err := moveExportEntries(next, dir); err != nil {
+		if restoreErr := moveExportEntries(previous, dir); restoreErr != nil {
+			return fmt.Errorf("cannot install export: %w; previous contents are at %s (restore failed: %v)", err, previous, restoreErr)
+		}
+		return err
+	}
+	return os.RemoveAll(previous)
+}
+
+// Roll back completed moves if a later entry cannot be installed.
+func moveExportEntries(from, to string) error {
+	entries, err := os.ReadDir(from)
+	if err != nil {
+		return err
+	}
+	for i, entry := range entries {
+		if err := os.Rename(filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name())); err != nil {
+			for _, moved := range entries[:i] {
+				if restoreErr := os.Rename(filepath.Join(to, moved.Name()), filepath.Join(from, moved.Name())); restoreErr != nil {
+					return fmt.Errorf("cannot move export entries: %w; cannot restore %s: %v", err, moved.Name(), restoreErr)
+				}
+			}
+			return err
+		}
 	}
 	return nil
 }

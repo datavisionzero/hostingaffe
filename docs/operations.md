@@ -79,9 +79,15 @@ wrote (VISION 13).
 ## Upgrading
 
 ```sh
-docker compose exec db pg_dump -U hostingaffe hostingaffe > backup.sql
-docker compose -f deploy/docker-compose.yml pull
-docker compose -f deploy/docker-compose.yml up -d
+(
+  set -e
+  dump=$(mktemp ./backup.XXXXXX)
+  trap 'rm -f "$dump"' EXIT
+  docker compose -f deploy/docker-compose.yml exec -T db pg_dump -U hostingaffe hostingaffe > "$dump"
+  mv "$dump" backup.sql
+  docker compose -f deploy/docker-compose.yml pull
+  docker compose -f deploy/docker-compose.yml up -d
+)
 ```
 
 The backup first, and not out of caution: migrations apply themselves on
@@ -99,7 +105,7 @@ Everything the product stores is in Postgres — the pages, the identities, the
 history, all of it. One dump is the whole backup:
 
 ```sh
-docker compose exec db pg_dump -U hostingaffe hostingaffe > hostingaffe-$(date +%F).sql
+docker compose -f deploy/docker-compose.yml exec -T db pg_dump -U hostingaffe hostingaffe > hostingaffe-$(date +%F).sql
 ```
 
 Restoring is `psql` into an empty database, then starting the instance against

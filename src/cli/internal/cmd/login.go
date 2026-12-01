@@ -201,8 +201,8 @@ func (g *globals) logout(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if file.TokenFile != "" {
-		if err := config.WriteTokenFile(file.TokenFile, ""); err != nil {
+	if path := file.TokenPath(resolved.Address); path != "" && path == resolved.TokenFrom {
+		if err := config.WriteTokenFile(path, ""); err != nil {
 			return err
 		}
 		file.TokenFile = ""
