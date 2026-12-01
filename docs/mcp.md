@@ -14,7 +14,8 @@ have MCP disabled until the operator configures it.
    The issuer's `iss` value must match the configured issuer exactly.
 2. Define the delegated scope `hostingaffe.mcp` for reading and updating the
    record. To let clients issue long-lived hostingaffe credentials or grant
-   durable account access (invitations, reactivation or role changes), define `hostingaffe.credentials` as a separately consented
+   durable account access (invitations, reactivation, role or sign-in email
+   changes), define `hostingaffe.credentials` as a separately consented
    additional scope. The access token carries granted scopes in the
    space-separated `scope` claim. Restrict these grants to delegated human
    sign-in and refresh. Use distinct subject identifiers for users and service
@@ -91,8 +92,9 @@ Revoke issued credentials separately when removing access.
 
 The CLI performs filesystem sync, export to disk and report collection on the
 target host. Machine report submission still uses the dedicated machine token.
-Browser login, recovery, local keychain operations and interactive editing
-stay with their respective clients.
+To report an agent’s harness metadata, use `ha me set` under that agent’s
+identity. Browser login, recovery, local keychain operations and interactive
+editing stay with their respective clients.
 
 A `401` after login means the token or the account mapping was rejected. Check
 its type, issuer, audience, expiry and subject against the settings. A `403`

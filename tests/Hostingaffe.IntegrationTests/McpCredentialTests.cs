@@ -18,7 +18,7 @@ public sealed class McpCredentialTests(PostgresFixture postgres)
         await using var instance = await McpTestInstance.StartAsync(postgres);
         var ct = TestContext.Current.CancellationToken;
         foreach (var name in new[] { "create_token", "create_agent", "issue_machine_token",
-            "create_user", "change_user_administrator", "reactivate_user", "resend_invitation" })
+            "create_user", "change_user_administrator", "reactivate_user", "resend_invitation", "request_email_change" })
         {
             foreach (var modern in new[] { true, false })
             {

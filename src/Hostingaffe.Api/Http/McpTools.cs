@@ -12,7 +12,7 @@ public static class McpTools
     // Credential issuance also needs a second scope that the authorization server grants explicitly.
     private static readonly HashSet<string> Operations = new(
         """
-        ReadVersion ReadMe RenameUser
+        ReadVersion ReadMe RenameUser RequestEmailChange
         ListUsers CreateUser ResendInvitation DeactivateUser ReactivateUser ChangeUserAdministrator
         CreateAgent ListAgents RenameAgent RevokeAgent CreateToken ListTokens RevokeToken
         ReadHostingMap ReadInstallationMap Search ReadHistory Import
@@ -31,7 +31,8 @@ public static class McpTools
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
 
     public static bool RequiresCredentialScope(string? name) =>
-        ReturnsSecret(name) || name is "create_user" or "change_user_administrator" or "reactivate_user" or "resend_invitation";
+        ReturnsSecret(name) || name is "create_user" or "change_user_administrator" or "reactivate_user"
+            or "resend_invitation" or "request_email_change";
 
     private static bool ReturnsSecret(string? name) =>
         name is "create_agent" or "create_token" or "issue_machine_token";
@@ -127,7 +128,7 @@ public static class McpTools
             {
                 ReadOnlyHint = method == "GET",
                 DestructiveHint = method is "DELETE" or "PUT" or "PATCH" || id is "PurgeInstallation" or "DeactivateUser" or "ResendInvitation" or "IssueMachineToken",
-                OpenWorldHint = id is "CreateUser" or "ResendInvitation"
+                OpenWorldHint = id is "CreateUser" or "ResendInvitation" or "RequestEmailChange"
             }
         };
         return new McpApiTool(tool, id, method, path, arguments);
