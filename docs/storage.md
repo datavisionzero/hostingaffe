@@ -999,6 +999,11 @@ The key is scoped to the identity that used it, so two agents cannot collide on
 the same word. `request_hash` is what makes a repeat with a different body an
 `idempotency-mismatch` rather than a wrong answer.
 
+A successful credential issuance leaves a receipt with status 410 and a null
+body. The receipt and the credential commit in the same transaction. The
+upgrade scrubs credential responses in existing replay rows. Backups made
+before the upgrade can still contain previously issued secrets.
+
 ## Searching
 
 Every table something is looked for in carries a stored `tsvector` and a GIN

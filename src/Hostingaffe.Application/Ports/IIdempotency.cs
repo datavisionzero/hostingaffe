@@ -11,6 +11,10 @@ public interface IIdempotency
 {
     Task<StoredReply?> FindAsync(Guid identityId, string key, CancellationToken cancellationToken);
 
+    /// <summary>Commits a bodyless receipt with the issuance, or returns the prior receipt without issuing again.</summary>
+    Task<StoredReply?> IssueOnceAsync(Guid identityId, string key, byte[] hash, DateTimeOffset now,
+        Func<Task<bool>> issue, CancellationToken cancellationToken);
+
     /// <summary>Keeps the reply; a second writer of the same identity and key loses quietly.</summary>
     Task StoreAsync(Guid identityId, string key, StoredReply reply, CancellationToken cancellationToken);
 }

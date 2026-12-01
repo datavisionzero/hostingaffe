@@ -41,10 +41,10 @@ public sealed class IdempotencyRecord
     /// <summary>SHA-256 of method, path and body.</summary>
     public byte[] RequestHash { get; private init; } = null!;
 
-    /// <summary>The HTTP status the first answer carried.</summary>
+    /// <summary>The HTTP status to return on a replay.</summary>
     public short Status { get; private init; }
 
-    /// <summary>The first answer's body, as JSON, or nothing.</summary>
+    /// <summary>The replay body as JSON. A one-time credential leaves only a 410 receipt.</summary>
     public string? Body { get; private init; }
 
     public DateTimeOffset CreatedAt { get; private init; }

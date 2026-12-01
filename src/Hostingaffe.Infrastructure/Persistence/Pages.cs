@@ -50,6 +50,11 @@ public sealed class Pages(HostingaffeDbContext context) : IPages
         }
 
         await context.Database.ExecuteSqlRawAsync("select id from page where id = {0} for update", [id], cancellationToken);
+        // Materialize the locked version even when the pre-lock read is tracked.
+        if (context.Pages.Local.FindEntry(id) is { } tracked)
+        {
+            tracked.State = EntityState.Detached;
+        }
         return await context.Pages.SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 

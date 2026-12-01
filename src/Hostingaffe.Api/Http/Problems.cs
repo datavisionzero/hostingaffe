@@ -59,7 +59,7 @@ public static class Problems
         RefusalCode.Transition => "The object's state does not allow this act",
         RefusalCode.SmtpNotConfigured => "Transactional email is not configured",
         RefusalCode.EmailExists => "That email address already belongs to a user",
-        RefusalCode.SecretExpired => "The one-time link is expired or has already been used",
+        RefusalCode.SecretExpired => "The one-time secret is no longer available",
         RefusalCode.DevicePending => "Nobody has approved this login yet",
         RefusalCode.DeviceDenied => "A user refused this login",
         RefusalCode.DeviceExpired => "This login is no longer waiting to be approved",

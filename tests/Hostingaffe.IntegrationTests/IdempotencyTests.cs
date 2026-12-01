@@ -2,6 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Hostingaffe.Domain.Identities;
+using Hostingaffe.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Hostingaffe.IntegrationTests;
 
@@ -77,6 +82,62 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
         using var anonymous = instance.ClientWith(null);
         using var refused = await Send(anonymous, HttpMethod.Post, "/api/pages", bad, "no-caller");
         Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/tokens")]
+    [InlineData("/api/agents")]
+    [InlineData("/api/machines/example/token?rotate=true")]
+    public async Task Concurrent_credential_requests_issue_once_and_store_only_a_receipt(string path)
+    {
+        await using var instance = await AnInstance.BootstrappedAsync(postgres);
+        using var admin = instance.ClientWith(AnInstance.BootstrapToken);
+        if (path.StartsWith("/api/machines", StringComparison.Ordinal))
+        {
+            using var machine = await admin.PostAsJsonAsync("/api/machines", new { key = "example", kind = "vps" }, Ct);
+            machine.EnsureSuccessStatusCode();
+        }
+
+        var responses = await Task.WhenAll(
+            Send(admin, HttpMethod.Post, path, new { }, "one-credential"),
+            Send(admin, HttpMethod.Post, path, new { }, "one-credential"));
+        using var success = responses.Single(r => r.StatusCode == HttpStatusCode.Created);
+        using var repeat = responses.Single(r => r.StatusCode == HttpStatusCode.Gone);
+        var issued = await success.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.True((path == "/api/agents" ? issued.GetProperty("token") : issued).TryGetProperty("secret", out _));
+        Assert.Equal("true", Assert.Single(repeat.Headers.GetValues("Idempotent-Replayed")));
+        await Refusals.Problem(repeat, HttpStatusCode.Gone, "secret-expired");
+
+        await using var db = Migrated.ContextFor(instance.ConnectionString);
+        var receipt = await db.Idempotency.SingleAsync(Ct);
+        Assert.Null(receipt.Body);
+        Assert.Equal(410, receipt.Status);
+        Assert.Equal(path.Contains("/machines/", StringComparison.Ordinal) ? 1 : 2, await db.Tokens.CountAsync(Ct));
+        Assert.Equal(path.Contains("/machines/", StringComparison.Ordinal) ? 1 : 0, await db.MachineTokens.CountAsync(Ct));
+        await Refusals.Problem(await Send(admin, HttpMethod.Post, "/api/pages", new { }, "one-credential"),
+            HttpStatusCode.Conflict, "idempotency-mismatch");
+    }
+
+    [Fact]
+    public async Task The_upgrade_scrubs_existing_credential_responses_and_keeps_regular_responses()
+    {
+        await using var db = Migrated.ContextFor(await postgres.CreateDatabaseAsync());
+        var migrator = db.Database.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261201195144_TheInstanceAuthorizesMcpClients", Ct);
+        var now = DateTimeOffset.UtcNow;
+        var user = User.Create("operator", "operator@example.test", true, now);
+        db.Users.Add(user);
+        db.Idempotency.AddRange(
+            IdempotencyRecord.Of(user.Id, "first", new byte[32], 201, """{"prefix":"sample","secret":"example"}""", now),
+            IdempotencyRecord.Of(user.Id, "second", new byte[32], 201, """{"token":{"secret":"example"}}""", now),
+            IdempotencyRecord.Of(user.Id, "third", new byte[32], 200, """{"device_code":"example"}""", now),
+            IdempotencyRecord.Of(user.Id, "file", new byte[32], 201, """{"content":"secret"}""", now));
+        await db.SaveChangesAsync(Ct);
+        await migrator.MigrateAsync(cancellationToken: Ct);
+
+        var rows = await db.Idempotency.AsNoTracking().ToListAsync(Ct);
+        Assert.Equal(3, rows.Count(r => r.Status == 410 && r.Body is null));
+        Assert.Contains("secret", rows.Single(r => r.Key == "file").Body, StringComparison.Ordinal);
     }
 
     private static Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string url, object? body, string key)

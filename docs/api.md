@@ -64,7 +64,7 @@ to message on `validation`.
 | `device-pending` | 400 | nobody has approved that device login yet; keep polling |
 | `device-denied` | 400 | a user refused that device login |
 | `device-expired` | 400 | nobody approved it in time, or its token was already collected |
-| `secret-expired` | 410 | a one-time link, spent or expired |
+| `secret-expired` | 410 | a one-time link, spent or expired, or an already-issued credential requested again |
 | `stale` | 412 | `If-Match` did not match; `current` carries the object |
 | `transition` | 422 | the object's state does not allow the act — restoring what is not deleted, deleting a software that still has installations (`installations` says how many), deleting an installation or a machine that others depend on (`dependents` says how many) |
 | `smtp-not-configured` | 422 | the act needs a mail and the instance sends none |
@@ -87,6 +87,15 @@ nothing; the same key with a different body is `idempotency-mismatch`. Keys of
 different identities never meet, and a refusal is stored and replayed like a
 success — a client that retries a `validation` gets the same sentence, not a
 second attempt.
+
+Credential issuance has a one-time response. Creating a user token, creating an
+agent, and issuing or rotating a machine token commit the credential together
+with a receipt containing no response body. Repeating the same successful
+request within the window returns `410 secret-expired` and creates nothing.
+If delivery of the original response failed, revoke the issued token or agent
+and issue a replacement, or rotate the machine token. A failed issuance leaves
+its key available for a retry. Anonymous endpoints, including device login,
+rely on their own login and redemption rules.
 
 `ha` generates one per invocation and numbers it per write, so retrying a
 command that wrote several times replays each request rather than repeating

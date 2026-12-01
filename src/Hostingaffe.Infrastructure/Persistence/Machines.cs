@@ -96,6 +96,12 @@ public sealed class Machines(HostingaffeDbContext context) : IMachines
         }
 
         await context.Database.ExecuteSqlRawAsync("select id from machine where id = {0} for update", [id], cancellationToken);
+        // The pre-lock read can include ports that have since been removed.
+        // Materialize the whole aggregate again while holding the row lock.
+        if (context.Machines.Local.FindEntry(id) is { } tracked)
+        {
+            tracked.State = EntityState.Detached;
+        }
         return await context.Machines.SingleOrDefaultAsync(m => m.Id == id, cancellationToken);
     }
 

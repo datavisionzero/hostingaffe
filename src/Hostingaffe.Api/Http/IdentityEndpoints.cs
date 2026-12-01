@@ -128,6 +128,8 @@ public static class IdentityEndpoints
                 return Results.Created($"{Routes.Api}/agents/{created.Id}", created);
             })
             .WithName("CreateAgent")
+            .WithMetadata(new OneTimeCredential())
+            .ProducesProblem(StatusCodes.Status410Gone)
             .WithSummary("Create an agent and its one token, shown once. Users only.")
             .Produces<CreatedAgent>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
@@ -182,6 +184,8 @@ public static class IdentityEndpoints
                 return Results.Created($"{Routes.Api}/tokens/{issued.Id}", issued);
             })
             .WithName("CreateToken")
+            .WithMetadata(new OneTimeCredential())
+            .ProducesProblem(StatusCodes.Status410Gone)
             .WithSummary("A further user token for the caller, shown once.")
             .Produces<IssuedToken>(StatusCodes.Status201Created);
 

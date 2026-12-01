@@ -122,6 +122,8 @@ public static class MachineEndpoints
                     return Results.Created($"{Routes.Api}/machines/{key}/token", issued);
                 })
             .WithName("IssueMachineToken")
+            .WithMetadata(new OneTimeCredential())
+            .ProducesProblem(StatusCodes.Status410Gone)
             .WithSummary("Issue the machine's token. **The secret is in this answer and nowhere afterwards.** A machine that already has one is `transition` unless `rotate=true` says so, and rotating revokes the old one in the same move — the cron on the host then fails visibly at its next run instead of quietly carrying on. A user's act: an agent administers no keys.")
             .Produces<IssuedMachineToken>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status403Forbidden)
