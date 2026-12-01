@@ -35,6 +35,29 @@ have MCP disabled until the operator configures it.
 For a provider-specific example of registering the API resource and OAuth
 client, see [Duende IdentityServer’s MCP guide](https://docs.duendesoftware.com/identityserver/ai/).
 
+### Keycloak 26.8.2
+
+The following configuration was tested with a public client over HTTPS,
+including browser consent, code exchange and a successful `read_me` call.
+
+1. Enable Keycloak's experimental `--features=resource-indicators`. In the
+   realm, register a resource server client named `hostingaffe`. Set its
+   `resource_url` client attribute to `https://hosts.example.org/api/mcp`
+   using realm import or the Admin REST API. [Keycloak MCP guide](https://www.keycloak.org/securing-apps/mcp-authz-server)
+2. Register the MCP client separately, for example as `assistant-client`.
+   Enable Standard flow and Consent required, set the exact redirect URI,
+   and require PKCE method `S256`. Set its `access.token.header.type.rfc9068`
+   attribute to `true`. Add an Audience mapper with Included Client Audience
+   set to `hostingaffe` and Add to access token enabled.
+3. Assign `hostingaffe.mcp` as an optional client scope with Include in token
+   scope and Display on consent screen enabled. Ensure the access token has
+   the user's `sub` (Subject mapper). On this pre-registered client's dedicated
+   scope, a Hardcoded claim mapper can supply the string `client_id` with
+   value `assistant-client`. Enable Add to access token for that mapper.
+4. Set `HOSTINGAFFE_MCP_ISSUER` to the realm issuer, for example
+   `https://login.example.org/realms/operations`. Map the user's issued
+   `sub` to their hostingaffe UUID as shown below.
+
 ## Enable the endpoint
 
 Put the following in `deploy/.env`, substituting your origin, issuer and

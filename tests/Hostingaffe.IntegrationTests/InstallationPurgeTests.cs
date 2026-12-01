@@ -104,6 +104,9 @@ public sealed class InstallationPurgeTests(PostgresFixture postgres)
 
         using var deleted = await client.DeleteAsync("/api/installations/app", Ct);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        // The configured grace is 8.64 ms. The next request can otherwise reach Postgres before it expires.
+        await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+
         using var sweep = await client.PostAsJsonAsync("/api/pages", new
         {
             slug = "another-page", title = "Another page", kind = "runbook",

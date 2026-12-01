@@ -223,6 +223,8 @@ public sealed class RecordDeletionTests(PostgresFixture postgres)
 
         using var deleted = await admin.DeleteAsync("/api/machines/ex44", Ct);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        // The configured grace is 8.64 ms. The next request can otherwise reach Postgres before it expires.
+        await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
 
         // Any write purges what is past its grace, and the grace is nothing.
         using var other = await admin.PostAsJsonAsync(
