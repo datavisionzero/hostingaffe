@@ -1,5 +1,12 @@
 # Agent skills
 
+The [MCP endpoint](mcp.md#make-a-first-call) serves
+[`hostingaffe-record`](../src/Hostingaffe.Api/Skills/hostingaffe-record/SKILL.md)
+to connected clients that support skill discovery. It uses the instance's MCP
+tools and requires no local CLI installation.
+
+## CLI skills for work on a host
+
 Two optional skills for the agent that works on your hosts. Each is a folder
 under [`skills/`](../skills) with a `SKILL.md` in it, versioned here with the
 CLI, and each is a procedure written in ordinary Markdown — they add no command

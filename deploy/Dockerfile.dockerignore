@@ -13,3 +13,4 @@ src/web/dist/
 src/cli/
 .github/
 *.md
+!src/Hostingaffe.Api/Skills/hostingaffe-record/SKILL.md

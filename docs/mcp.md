@@ -67,6 +67,14 @@ Ask the client to call `read_me`, then `list_machines`.
 Use a key from the list with `read_machine_context`, for example
 `{"key":"edge"}`. The catalog advertises the arguments for every tool.
 
+On MCP revision `2026-07-28`, `server/discover` advertises the
+[`io.modelcontextprotocol/skills` extension](https://skills.extensions.modelcontextprotocol.io/).
+After signing in, a client that supports the extension can find
+`hostingaffe-record` with `skills/list`, get its manifest with `skills/get`,
+and read `skill://hostingaffe-record/SKILL.md` with `resources/read`.
+The skill guides the client through finding an installation, tracing changes
+and recording verified deployments. Tools can also be called directly.
+
 Tools cover the provider and machine maps, software, installations, deployments,
 files and their revisions, pages, search, history, reports, bulk import and
 identity management. To record a page, for example, call `create_page` with

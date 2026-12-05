@@ -3,12 +3,39 @@ using System.Text;
 using System.Text.Json;
 using Hostingaffe.Api.Http;
 using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Extensions.Skills;
+using ModelContextProtocol.Protocol;
 
 namespace Hostingaffe.IntegrationTests;
 
 [Collection(nameof(PostgresCollection))]
 public sealed class McpTransportTests(PostgresFixture postgres)
 {
+    [Fact]
+    public async Task A_delegated_client_can_discover_and_read_the_record_skill()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var instance = await McpTestInstance.StartAsync(postgres);
+        var transport = new HttpClientTransport(new()
+        {
+            Endpoint = new Uri(McpTestInstance.Audience),
+            TransportMode = HttpTransportMode.StreamableHttp
+        }, instance.Client);
+        await using var client = await McpClient.CreateAsync(transport,
+            new McpClientOptions { ProtocolVersion = "2026-07-28" }, cancellationToken: ct);
+        Assert.Equal("2026-07-28", client.NegotiatedProtocolVersion);
+#pragma warning disable MCPEXP005 // Exercise the extension through the same calls a client uses.
+        Assert.True(client.ServerCapabilities.SupportsSkills());
+        var listed = Assert.Single(await client.ListSkillsAsync(cancellationToken: ct),
+            skill => skill.Uri == "skill://hostingaffe-record/SKILL.md");
+        var manifest = await client.GetSkillAsync(listed.Uri, cancellationToken: ct);
+        var resource = await client.ReadSkillResourceAsync(manifest, listed.Uri, cancellationToken: ct);
+        var instructions = Assert.IsType<TextResourceContents>(Assert.Single(resource.Contents));
+        Assert.Contains("name: hostingaffe-record", instructions.Text);
+#pragma warning restore MCPEXP005
+    }
+
     [Theory]
     [InlineData("2099-01-01", "server/discover", McpErrorCode.UnsupportedProtocolVersion)]
     [InlineData("2026-07-28", "tools/list", McpErrorCode.HeaderMismatch)]

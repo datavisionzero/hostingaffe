@@ -1,5 +1,6 @@
 using Hostingaffe.Api.Hosting;
 using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Extensions.Skills;
 using ModelContextProtocol.Protocol;
 
 namespace Hostingaffe.Api.Http;
@@ -8,10 +9,13 @@ public static class McpTransport
 {
     public static void AddHostingaffeMcp(this IServiceCollection services)
     {
-        services.AddMcpServer(options =>
+        var server = services.AddMcpServer(options =>
             options.ServerInfo = new Implementation { Name = "hostingaffe", Version = InstanceVersion.Value })
             .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
             .WithHostingaffeTools();
+#pragma warning disable MCPEXP005 // The SDK marks the MCP Skills extension as experimental.
+        server.WithSkillFromDirectory(Path.Combine(AppContext.BaseDirectory, "Skills", "hostingaffe-record"));
+#pragma warning restore MCPEXP005
     }
 
     public static IEndpointConventionBuilder MapHostingaffeMcp(this IEndpointRouteBuilder endpoints) =>

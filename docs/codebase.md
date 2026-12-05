@@ -92,7 +92,9 @@ the bootstrap, in that order. `Program.cs` is the composition root and the only
 place that knows all four layers — and the one that says where the API is:
 the REST endpoints are mapped into the `/api` group. The optional MCP transport
 at `/api/mcp` uses the official C# SDK, with its own OAuth authentication
-scheme and named tools backed by the same HTTP handlers. The tool schemas
+scheme and named tools backed by the same HTTP handlers. The API publishes
+the MCP skill from `src/Hostingaffe.Api/Skills/hostingaffe-record/` alongside
+the tools through the SDK's Skills extension. The tool schemas
 come from the OpenAPI contract embedded in the binary. `Acts/FileDifference`
 and `Acts/CheckPageLinks` implement the composite reads. `Http/RecordArchive`
 writes the downloadable ZIP and its importable JSON from those same record

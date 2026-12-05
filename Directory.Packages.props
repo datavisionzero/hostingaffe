@@ -37,6 +37,7 @@
          dropped: the tooling starts the host, and the host migrates on start. -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageVersion Include="ModelContextProtocol.Extensions.Skills" Version="2.4.0" />
     <!-- The two log sinks of ADR 0008: logaffe as the intended target when an
          endpoint and a token are configured, Serilog's console and rolling file
          otherwise. Serilog is what makes the two paths one structured log. -->
