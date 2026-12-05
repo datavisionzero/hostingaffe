@@ -49,7 +49,8 @@ public static class McpAuthorization
         IResult Error(string error) => Redirect(http.Response, redirect, settings.Issuer, state, "error", error);
         if (query["response_type"] != "code") return Error("unsupported_response_type");
         if (query.ContainsKey("response_mode") && query["response_mode"] != "query") return Error("invalid_request");
-        if (query["resource"] != settings.Resource.AbsoluteUri) return Error("invalid_target");
+        if (query.ContainsKey("resource") && query["resource"] != settings.Resource.AbsoluteUri)
+            return Error("invalid_target");
 
         var challenge = query["code_challenge"].ToString();
         if (query["code_challenge_method"] != "S256" || challenge.Length != 43

@@ -9,7 +9,9 @@ using Hostingaffe.Api.Http;
 using Hostingaffe.Domain.Identities;
 using Hostingaffe.Infrastructure.Security;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hostingaffe.IntegrationTests;
 
@@ -30,7 +32,7 @@ internal sealed class McpTestInstance : IAsyncDisposable
     internal JsonElement Tokens { get; private set; }
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private McpTestInstance(string connectionString, string localToken)
+    private McpTestInstance(string connectionString, string localToken, Func<HttpMessageHandler>? publisher)
     {
         LocalToken = localToken;
         instance = new AnInstance(connectionString, null, null, new Dictionary<string, string?>
@@ -38,11 +40,14 @@ internal sealed class McpTestInstance : IAsyncDisposable
             ["HOSTINGAFFE_PUBLIC_URL"] = Origin
         });
         var options = new WebApplicationFactoryClientOptions { BaseAddress = new Uri(Origin), AllowAutoRedirect = false };
-        Client = instance.CreateClient(options);
-        Browser = instance.CreateClient(options);
+        var host = publisher is null ? instance : instance.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddHttpClient("McpClientMetadata")
+                .ConfigurePrimaryHttpMessageHandler(publisher)));
+        Client = host.CreateClient(options);
+        Browser = host.CreateClient(options);
     }
 
-    internal static async Task<McpTestInstance> StartAsync(PostgresFixture postgres)
+    internal static async Task<McpTestInstance> StartAsync(PostgresFixture postgres, Func<HttpMessageHandler>? publisher = null)
     {
         await using var database = await Migrated.EmptyAsync(postgres);
         var now = DateTimeOffset.UtcNow;
@@ -53,7 +58,7 @@ internal sealed class McpTestInstance : IAsyncDisposable
         database.Context.Users.Add(user);
         database.Context.Tokens.Add(Token.Issue(user, secret, now));
         await database.Context.SaveChangesAsync(Ct);
-        var host = new McpTestInstance(database.ConnectionString, secret);
+        var host = new McpTestInstance(database.ConnectionString, secret, publisher);
         try
         {
             using var registration = await host.Client.PostAsJsonAsync("/api/oauth/register", new
@@ -89,14 +94,15 @@ internal sealed class McpTestInstance : IAsyncDisposable
         return await tokens.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    internal async Task<(Uri Callback, string Verifier)> ConsentAsync(string scope, string decision)
+    internal async Task<(Uri Callback, string Verifier)> ConsentAsync(string scope, string decision,
+        string? clientId = null, string redirect = Redirect, string? resource = Audience)
     {
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var state = Guid.NewGuid().ToString();
         var url = QueryHelpers.AddQueryString("/api/oauth/authorize", new Dictionary<string, string?>
         {
-            ["response_type"] = "code", ["client_id"] = ClientId, ["redirect_uri"] = Redirect,
-            ["scope"] = scope, ["resource"] = Audience, ["state"] = state,
+            ["response_type"] = "code", ["client_id"] = clientId ?? ClientId, ["redirect_uri"] = redirect,
+            ["scope"] = scope, ["resource"] = resource, ["state"] = state,
             ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
             ["code_challenge_method"] = "S256"
         });
@@ -114,7 +120,7 @@ internal sealed class McpTestInstance : IAsyncDisposable
         using var result = await Browser.SendAsync(request, Ct);
         Assert.Equal(HttpStatusCode.SeeOther, result.StatusCode);
         var callback = result.Headers.Location!;
-        Assert.Equal(Redirect, callback.GetLeftPart(UriPartial.Path));
+        Assert.Equal(redirect, callback.GetLeftPart(UriPartial.Path));
         var query = QueryHelpers.ParseQuery(callback.Query);
         Assert.Equal(state, query["state"].ToString());
         Assert.Equal(Issuer, query["iss"].ToString());

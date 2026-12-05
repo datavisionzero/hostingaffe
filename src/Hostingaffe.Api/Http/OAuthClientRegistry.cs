@@ -89,6 +89,7 @@ internal sealed class OAuthClientRegistry(
     {
         if (id is "https://claude.ai/oauth/mcp-oauth-client-metadata"
             or "https://claude.ai/oauth/claude-code-client-metadata"
+            or "https://chatgpt.com/oauth/client.json"
             or "https://chatgpt.com/oauth/codex/client.json")
             return true;
 

@@ -53,12 +53,12 @@ public static class McpTokenEndpoints
         }
 
         McpTokenPair? pair;
-        var resource = Value("resource");
-        if (resource is not null && resource != settings.Resource.AbsoluteUri) return Error("invalid_target");
+        var resource = settings.Resource.AbsoluteUri;
+        if (form.ContainsKey("resource") && form["resource"] != resource) return Error("invalid_target");
         switch (Value("grant_type"))
         {
             case "authorization_code":
-                if (resource is null || Value("code") is not { } code ||
+                if (Value("code") is not { } code ||
                     Value("code_verifier") is not { } verifier) return Error("invalid_request");
                 // OAuth 2.1 omits redirect_uri at exchange. Older clients repeat it
                 // and must use the exact callback bound to the code.
@@ -66,7 +66,7 @@ public static class McpTokenEndpoints
                 break;
             case "refresh_token":
                 if (Value("refresh_token") is not { } refresh) return Error("invalid_request");
-                try { pair = await grants.RefreshAsync(refresh, client.Id, resource ?? settings.Resource.AbsoluteUri, Value("scope"), ct); }
+                try { pair = await grants.RefreshAsync(refresh, client.Id, resource, Value("scope"), ct); }
                 catch (McpInvalidScopeException) { return Error("invalid_scope"); }
                 break;
             case null: return Error("invalid_request");
@@ -82,6 +82,8 @@ public static class McpTokenEndpoints
 
     private static (string Id, string Method, string? Secret)? ReadClientCredentials(HttpRequest request, IFormCollection form)
     {
+        // A signed assertion requests a different method from a public PKCE exchange.
+        if (form.ContainsKey("client_assertion") || form.ContainsKey("client_assertion_type")) return null;
         var id = form["client_id"].ToString();
         if (!request.Headers.TryGetValue("Authorization", out var header))
         {
