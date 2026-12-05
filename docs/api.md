@@ -1312,8 +1312,19 @@ one thing.
 The scheme carries the type because the address does not — a key is unique per
 entity type, so the machine `caddy` and the software `caddy` coexist.
 
-Nothing validates it. The instance stores Markdown and does not parse it, so a
+Writes accept these references without validating their targets, so a
 link to a page that does not exist is stored like any other text; the web
 application resolves these schemes to its own addresses and `ha page check`
 says which references point at nothing. Renaming a page therefore breaks its
 inbound links, as it always did — the check is how that shows itself.
+
+### Comparing revisions, checking links and downloading the record
+
+Authenticated reads used by the [MCP tools](mcp.md) are also available through REST.
+
+| Request | Result |
+| --- | --- |
+| `GET /api/machines/{key}/file-diff/{path}` or `/api/installations/{key}/file-diff/{path}` | Plain-text unified diff. The optional integer queries `from` and `to` default to the predecessor and the current revision. A first revision alone returns a validation problem. |
+| `GET /api/page-links?slug=operations` | Broken record references. Omit `slug` to check every live page. Retired records are valid targets. |
+| `GET /api/export` | The archive URL. MCP returns this small response so large files stay out of chat. |
+| `GET /api/export/archive` | A private ZIP containing the directory tree, file contents and importable JSON. Authenticate the download with a browser session or regular API credential. |

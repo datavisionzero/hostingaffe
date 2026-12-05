@@ -111,6 +111,14 @@ public static class PageEndpoints
 {
     public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/page-links", (string? slug, CheckPageLinks check, CancellationToken ct) =>
+                check.ExecuteAsync(slug, ct))
+            .RequireAuthorization()
+            .WithName("CheckPageLinks")
+            .WithSummary("Broken record links in one page or all pages. Each result names the page, link text and target.")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         var door = endpoints.MapGroup("/pages")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized)

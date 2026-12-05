@@ -15,7 +15,8 @@ public static class McpTools
         ReadVersion ReadMe RenameUser RequestEmailChange
         ListUsers CreateUser ResendInvitation DeactivateUser ReactivateUser ChangeUserAdministrator
         CreateAgent ListAgents RenameAgent RevokeAgent CreateToken ListTokens RevokeToken
-        ReadHostingMap ReadInstallationMap Search ReadHistory Import
+        ReadHostingMap ReadInstallationMap Search ReadHistory Import ExportRecord
+        DiffMachineFile DiffInstallationFile CheckPageLinks
         ListProviders CreateProvider ReadProvider ChangeProvider DeleteProvider ReadProviderHistory RestoreProvider
         ListMachines CreateMachine ReadMachine ChangeMachine DeleteMachine ReadMachineContext ReadMachineHistory RestoreMachine
         IssueMachineToken ReadMachineToken RevokeMachineToken ListReports ReadLatestReport ReadReport

@@ -92,6 +92,13 @@ public static class FileEndpoints
             .Produces<FileShape>()
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        door.MapGet("/file-diff/{**path}", (string key, string path, int? from, int? to, FileDifference diff, CancellationToken ct) =>
+                diff.ExecuteAsync(kind, key, path, from, to, ct))
+            .WithName($"Diff{kind}File")
+            .WithSummary($"Unified diff of two revisions of the {owner}'s file. Defaults to the latest revision and its predecessor.")
+            .Produces<string>(contentType: "text/plain")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         door.MapGet("/file-revisions/{**path}", (string key, string path, ReadFileRevisions read, CancellationToken cancellationToken) =>
                 read.ExecuteAsync(kind, key, path, cancellationToken))
             .WithName($"Read{kind}FileRevisions")

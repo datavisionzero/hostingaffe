@@ -178,6 +178,8 @@ builder.Services.AddScoped<FileLookup>();
 builder.Services.AddScoped<FileAssembler>();
 builder.Services.AddScoped<ListFiles>();
 builder.Services.AddScoped<ReadFile>();
+builder.Services.AddScoped<FileDifference>();
+builder.Services.AddScoped<RecordArchive>();
 builder.Services.AddScoped<ReadFileRevisions>();
 builder.Services.AddScoped<ReadFileHistory>();
 builder.Services.AddScoped<CreateFile>();
@@ -221,6 +223,7 @@ builder.Services.AddScoped<RevokeMachineToken>();
 // The flat wiki (VISION 7, ADR 0021): the instance's pages, addressed by slug.
 builder.Services.AddScoped<PageAssembler>();
 builder.Services.AddScoped<ListPages>();
+builder.Services.AddScoped<CheckPageLinks>();
 builder.Services.AddScoped<ReadPage>();
 builder.Services.AddScoped<ReadPageHistory>();
 builder.Services.AddScoped<CreatePage>();
