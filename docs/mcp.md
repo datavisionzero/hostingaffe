@@ -14,9 +14,10 @@ with your existing hostingaffe account, then review and approve the connection.
 | Codex | Run `codex mcp add hostingaffe --url https://hosts.example.org/api/mcp`. Follow the login prompt, or run `codex mcp login hostingaffe`. |
 
 Replace `hosts.example.org` with your own host. Client registration happens
-automatically. ChatGPT uses `https://chatgpt.com/oauth/client.json` and returns
+automatically. New ChatGPT connections use `https://chatgpt.com/oauth/client.json` and return
 to `https://chatgpt.com/connector_platform_oauth_redirect`. Codex has a separate
-client identity. For published client identities, hostingaffe reads the official
+client identity. Both clients can also use their callback-specific identities
+for this instance. For published client identities, hostingaffe reads the official
 client metadata over outbound HTTPS from `claude.ai` or `chatgpt.com`. It also
 supports dynamic registration entirely at the instance. If outbound HTTPS is
 restricted, choose automatic registration in Claude Desktop or use

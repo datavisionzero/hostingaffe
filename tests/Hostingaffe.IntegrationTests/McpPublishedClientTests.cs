@@ -17,11 +17,18 @@ public sealed class McpPublishedClientTests(PostgresFixture postgres)
     private const string ClaudeCode = "https://claude.ai/oauth/claude-code-client-metadata";
     private const string ChatGptCallback = "https://chatgpt.com/connector_platform_oauth_redirect";
     private const string ClaudeCallback = "https://claude.ai/api/mcp/auth_callback";
+    // Callback ID derived from McpTestInstance.Audience.
+    private const string CallbackId = "l4mW2taczFYy";
+    private const string ScopedChatGpt = "https://chatgpt.com/oauth/" + CallbackId + "/client.json";
+    private const string ScopedCodex = "https://chatgpt.com/oauth/codex/" + CallbackId + "/client.json";
+    private const string ScopedChatGptCallback = "https://chatgpt.com/connector/oauth/" + CallbackId;
 
     [Theory]
     [InlineData(ChatGpt, ChatGptCallback)]
     [InlineData(Claude, ClaudeCallback)]
     [InlineData(Codex, McpTestInstance.Redirect)]
+    [InlineData(ScopedChatGpt, ScopedChatGptCallback)]
+    [InlineData(ScopedCodex, McpTestInstance.Redirect + "/" + CallbackId)]
     [InlineData(ClaudeCode, McpTestInstance.Redirect)]
     public async Task Published_clients_can_consent_exchange_refresh_and_call_a_tool(string id, string redirect)
     {
@@ -67,6 +74,8 @@ public sealed class McpPublishedClientTests(PostgresFixture postgres)
             string[] redirects = id switch
             {
                 ChatGpt => [ChatGptCallback],
+                ScopedChatGpt => [ScopedChatGptCallback],
+                ScopedCodex => ["http://127.0.0.1/callback/" + CallbackId, "http://localhost/callback/" + CallbackId],
                 Claude => [ClaudeCallback],
                 ClaudeCode or Codex => ["http://localhost/callback", "http://127.0.0.1/callback"],
                 _ => throw new InvalidOperationException($"Unexpected publisher URL {id}")
@@ -74,10 +83,10 @@ public sealed class McpPublishedClientTests(PostgresFixture postgres)
             var metadata = new Dictionary<string, object>
             {
                 ["client_id"] = id, ["client_name"] = "Published client", ["redirect_uris"] = redirects,
-                ["token_endpoint_auth_method"] = id == ChatGpt ? "private_key_jwt" : "none",
+                ["token_endpoint_auth_method"] = id is ChatGpt or ScopedChatGpt ? "private_key_jwt" : "none",
                 ["grant_types"] = new[] { "authorization_code", "refresh_token" }, ["response_types"] = new[] { "code" }
             };
-            if (id == ChatGpt)
+            if (id is ChatGpt or ScopedChatGpt)
             {
                 metadata["token_endpoint_auth_methods_supported"] = new[] { "none", "private_key_jwt" };
                 metadata["jwks_uri"] = "https://chatgpt.com/oauth/jwks.json";

@@ -93,11 +93,11 @@ internal sealed class OAuthClientRegistry(
             or "https://chatgpt.com/oauth/codex/client.json")
             return true;
 
-        // Older versions of Codex identify each MCP server by the leading nine bytes
-        // of a digest of its canonical resource URL.
+        // Callback-specific identities use the leading nine bytes of the resource URL digest.
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(settings.Resource.AbsoluteUri));
         var callbackId = WebEncoders.Base64UrlEncode(hash, 0, 9);
-        return id == $"https://chatgpt.com/oauth/codex/{callbackId}/client.json";
+        return id == $"https://chatgpt.com/oauth/{callbackId}/client.json"
+            || id == $"https://chatgpt.com/oauth/codex/{callbackId}/client.json";
     }
 }
 
