@@ -5,6 +5,23 @@ The [MCP endpoint](mcp.md#make-a-first-call) serves
 to connected clients that support skill discovery. It uses the instance's MCP
 tools and requires no local CLI installation.
 
+## Codex CLI with a connected app
+
+If you use Hostingaffe through a ChatGPT app in Codex CLI, the
+[Codex skill](../integrations/codex/hostingaffe-record/) provides the local
+catalog entry. Each invocation reads the workflow from the connected instance.
+This path was tested with Codex CLI 0.174.0 and requires Node.js and `codex` on
+the path.
+
+When packaging the skill in your private app plugin, include its directory
+under `skills/` and put the app's ID from `.app.json` in a plain text file
+named `connector-id` beside `SKILL.md`. Alternatively, copy the skill directory
+to `~/.codex/skills/` and set `HOSTINGAFFE_CODEX_CONNECTOR_ID` to that ID.
+If the app has multiple connected accounts, select the intended account with
+`HOSTINGAFFE_CODEX_LINK_ID`. Start a new Codex session and invoke
+`$hostingaffe-record`. The reader uses the existing sign-in and sends both
+identifiers when it reads the skill resource.
+
 ## CLI skills for work on a host
 
 Two optional skills for the agent that works on your hosts. Each is a folder

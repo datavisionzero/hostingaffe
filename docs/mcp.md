@@ -75,6 +75,9 @@ and read `skill://hostingaffe-record/SKILL.md` with `resources/read`.
 The skill guides the client through finding an installation, tracing changes
 and recording verified deployments. Tools can also be called directly.
 
+For Codex CLI sessions using a ChatGPT app connection, see the
+[Codex skill setup](skills.md#codex-cli-with-a-connected-app).
+
 Tools cover the provider and machine maps, software, installations, deployments,
 files and their revisions, pages, search, history, reports, bulk import and
 identity management. To record a page, for example, call `create_page` with
