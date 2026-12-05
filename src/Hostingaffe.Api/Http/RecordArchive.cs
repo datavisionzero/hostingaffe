@@ -26,6 +26,7 @@ public sealed class RecordArchive(IServiceProvider services, HostingaffeDbContex
             await using var document = TemporaryFile();
             // All relationships and file revisions in this download belong to one instant.
             await using var snapshot = await database.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+            database.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
             using (var zip = new ZipArchive(archive, ZipArchiveMode.Create, leaveOpen: true))
             {
                 using (var json = new Utf8JsonWriter(document, new() { Indented = true }))
@@ -114,15 +115,17 @@ public sealed class RecordArchive(IServiceProvider services, HostingaffeDbContex
         Text(zip, $"{dir}/README.md", Details(installation.Name, installation.Description, installation));
         Text(zip, $"{dir}/history.md", History(history));
         json.WriteStartArray("deployments");
-        var deployments = new StringBuilder($"# Deployments of {key}\n\n");
-        foreach (var summary in (await Act<ListDeployments>().ExecuteAsync(key, ct)).OrderBy(d => d.Number))
+        var summaries = await Act<ListDeployments>().ExecuteAsync(key, ct);
+        var sections = new Dictionary<int, string>();
+        foreach (var summary in summaries.OrderBy(d => d.Number))
         {
             var deployment = await Act<ReadDeployment>().ExecuteAsync(key, summary.Number, ct);
             JsonSerializer.Serialize(json, deployment, Json);
-            deployments.Append(Details($"Deployment {summary.Number}", deployment.Note, deployment));
+            sections[summary.Number] = Details($"Deployment {summary.Number}", deployment.Note, deployment);
         }
         json.WriteEndArray();
-        Text(zip, $"{dir}/deployments.md", deployments.ToString());
+        // JSON preserves deployment numbering for import. Readers see the latest by "at" first.
+        Text(zip, $"{dir}/deployments.md", $"# Deployments of {key}\n\n" + string.Concat(summaries.Select(d => sections[d.Number])));
         await FilesAsync(zip, json, dir, AnchorKind.Installation, key, ct);
         json.WriteEndObject();
     }

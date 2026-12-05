@@ -592,11 +592,9 @@ the original text remains in each machine's read-only `legacy_provider` field.
 VMs inherit their host's provider even when their old text differs. Current
 exports always include `providers`, including an empty array.
 
-**It is composed from the ordinary endpoints**, not from an endpoint of its own:
-whoever may read an export may make the single reads it is built from, and one
-endpoint for it would be a second place that has to learn every entity the model
-grows. That makes it many requests — an export is complete and rare, and that is
-what pays for it.
+**The CLI export reads the ordinary endpoints.** This also works with instances
+predating the downloadable archive. MCP clients can call `export_record` for
+the authenticated ZIP download described in [the MCP guide](mcp.md).
 
 **`--dir` must be absent, empty, or an export.** A new export is written to a temporary
 directory beside the destination. Once all reads and writes succeed, it replaces
