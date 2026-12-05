@@ -93,7 +93,10 @@ place that knows all four layers — and the one that says where the API is:
 the REST endpoints are mapped into the `/api` group. The optional MCP transport
 at `/api/mcp` uses the official C# SDK, with its own OAuth authentication
 scheme and named tools backed by the same HTTP handlers. The tool schemas
-come from the OpenAPI contract embedded in the binary. Protected resource
+come from the OpenAPI contract embedded in the binary. `Acts/FileDifference`
+and `Acts/CheckPageLinks` implement the composite reads. `Http/RecordArchive`
+writes the downloadable ZIP and its importable JSON from those same record
+readers. Protected resource
 metadata and the built-in OAuth authorization server each have a well-known
 address outside the prefix, as recorded in
 [ADR 0023](adr/0023-remote-mcp-uses-delegated-access.md).

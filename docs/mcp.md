@@ -8,6 +8,7 @@ with your existing hostingaffe account, then review and approve the connection.
 
 | Client | Setup |
 | --- | --- |
+| ChatGPT web | In **Plugins → + → Add custom MCP server**, enter the public MCP URL, select OAuth, approve access and install the plugin. Select it with `@` in a new chat. The setup option depends on your plan and workspace permissions. [Custom MCP connections in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) |
 | Claude Desktop | Under **Customize → Connectors**, add a custom web connector. Enter the MCP URL, choose sign-in and connect. Claude’s cloud must be able to reach the URL. [Claude connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
 | Claude Code | Run `claude mcp add --transport http hostingaffe https://hosts.example.org/api/mcp`. In Claude Code, open `/mcp`, select hostingaffe and authenticate. |
 | Codex | Run `codex mcp add hostingaffe --url https://hosts.example.org/api/mcp`. Follow the login prompt, or run `codex mcp login hostingaffe`. |
@@ -73,6 +74,41 @@ write returns the same problem details as the REST API.
 
 Credential-issuing tools return the bearer secret once and have no replay key.
 Revoke issued credentials separately when removing access.
+
+## CLI operations in MCP
+
+The tool names in a row follow the order of the CLI verbs. Command aliases
+such as `ha inst` use the same tools. `tools/list` supplies the exact argument
+schemas, including the distinction between an omitted field and an explicit
+empty value. File contents, notes and Markdown travel as text arguments.
+
+| CLI operation | MCP tool or equivalent |
+| --- | --- |
+| `machine list/view/add/set/delete/restore/history/context` | `list_machines`, `read_machine`, `create_machine`, `change_machine`, `delete_machine`, `restore_machine`, `read_machine_history`, `read_machine_context` |
+| `machine add --file` | `import` with the parsed JSON document |
+| `machine token show/issue/revoke` | `read_machine_token`, `issue_machine_token` (including rotation), `revoke_machine_token` |
+| `provider list/view/add/set/delete/restore/history/machines` | `list_providers`, `read_provider`, `create_provider`, `change_provider`, `delete_provider`, `restore_provider`, `read_provider_history`, `list_machines` filtered by provider (include retired machines) |
+| `software list/view/add/set/delete/restore/history` | `list_software`, `read_software`, `create_software`, `change_software`, `delete_software`, `restore_software`, `read_software_history` |
+| `installation list/view/add/set/delete/restore/history/purge` | `list_installations`, `read_installation`, `create_installation`, `change_installation`, `delete_installation`, `restore_installation`, `read_installation_history`, `purge_installation` (supply the confirmation key) |
+| `deployment KEY --version`; `deployment list/view/set/delete/restore/history` | `record_deployment`; `list_deployments`, `read_deployment`, `correct_deployment`, `delete_deployment`, `restore_deployment`, `read_deployment_history` |
+| `files list/get/revisions/diff/delete/restore/history` | For machine files use `list_machine_files`, `read_machine_file`, `read_machine_file_revisions`, `diff_machine_file`, `delete_machine_file`, `restore_machine_file`, `read_machine_file_history`. Substitute `installation` for `machine` for an installation's files. |
+| `files put` | `write_machine_file` or `write_installation_file`. On a missing path, create with `create_machine_file` or `create_installation_file` if content was supplied and the write had no revision guard. |
+| `page list/view/add/set/rename/delete/restore/history/check` | `list_pages`, `read_page`, `create_page`, `change_page`, `change_page` with a new body field `slug`, `delete_page`, `restore_page`, `read_page_history`, `check_page_links` |
+| `search`; `history` | `search`; `read_history`. For a time window, page with the last result's `cursor` as `before` until the cutoff. |
+| `report show/list` | `read_latest_report`, `read_report` for a numbered report, `list_reports` |
+| `export --dir` | `export_record` returns the URL of a ZIP with the CLI directory structure and importable `export.json`. Open the URL in a browser signed in to the instance. The download checks access on each request. |
+| `me`; `me email` | `read_me`, `request_email_change` |
+| `user create/list/resend/deactivate/reactivate/administrator` | `create_user`, `list_users`, `resend_invitation`, `deactivate_user`, `reactivate_user`, `change_user_administrator` |
+| `agent create/list/view/rename/revoke` | `create_agent`, `list_agents`, select the matching id or name from `list_agents`, `rename_agent`, `revoke_agent` |
+| `token create/list/revoke` | `create_token`, `list_tokens`, `revoke_token` |
+| `version`; `status` | `read_version` gives the instance version. `read_me` gives the delegated identity. Each client knows its own version and connection settings. |
+| `login/logout` | Connect or disconnect in the MCP client's OAuth settings. |
+| `files sync`; `report collect/send`; `me set` | Host filesystem, machine-token and agent-identity operations, respectively. Run these with `ha` as described below. |
+
+For the last change to an installation file, call `diff_installation_file`
+with `{"key":"wiki","path":"etc/app.conf"}`. Add integer `from` and `to` to
+choose revisions. `check_page_links` takes an optional `slug` and returns
+the page, text and destination of each broken record link.
 
 The CLI performs filesystem sync, export to disk and report collection on the
 target host. Machine report submission still uses the dedicated machine token.

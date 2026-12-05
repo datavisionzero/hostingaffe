@@ -259,7 +259,9 @@ public sealed class ImportRecord(
             // order of creation would satisfy both directions.
             foreach (var one in machines)
             {
-                Imports.Closed("machine", one.UnknownFields, "history");
+                // An export includes the last observations on the source machine.
+                // Only a new report from the machine can establish them here.
+                Imports.Closed("machine", one.UnknownFields, "history", "last_seen", "reboot_required", "drift");
                 var legacy = request.Providers is null ? one.Provider : one.LegacyProvider;
                 await createMachine.ExecuteAsync(
                     Machine(one, request.Providers is null ? legacyKeys.GetValueOrDefault(one.Provider ?? "") : one.Provider),
